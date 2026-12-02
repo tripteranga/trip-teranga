@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f7a3f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Trip Teranga</title>
+<style>
+:root{--bg:#fbf8f1;--card:#fff;--tx:#1d2a1f;--mut:#6b7566;--ac:#1f7a3f;--gold:#f2b705;--bd:#e6e0d0;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141a15;--card:#1d261f;--tx:#eef2ea;--mut:#9aa595;--ac:#4cc272;--bd:#2c382e;--er:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top,0px) 14px calc(40px + env(safe-area-inset-bottom,0px))}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px}
+h1{font-size:21px;margin:0}h3{margin:14px 0 8px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:0 0 auto;border:0;background:none;color:var(--mut);padding:9px 12px;border-radius:9px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap}
+.tabs button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+select,input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:11px;background:var(--ac);color:#fff;font:inherit;font-weight:700}
+.btn.sec{background:none;border:1px solid var(--ac);color:var(--ac)}
+.btn.sm{width:auto;margin:0;padding:8px 12px;font-size:14px}
+.meta{color:var(--mut);font-size:14px;margin:3px 0}
+.price{font-weight:800;color:var(--ac);font-size:18px}
+.tag{display:inline-block;font-size:12px;background:var(--gold);color:#3a2d00;border-radius:20px;padding:2px 9px;font-weight:700}
+.er{color:var(--er);font-size:14px;margin:8px 0}.okm{color:var(--ac);font-size:14px;margin:8px 0}
+.code{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:8px 0}
+.empty{color:var(--mut);text-align:center;padding:20px 0}
+a.lnk{background:none;border:0;color:var(--ac);font:inherit;font-weight:600;padding:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="app"><p class="empty">Chargement…</p></div>
+<script>
+var SB_URL="https://hgtmowslmfhtttpzxmpi.supabase.co";
+var SB_KEY="sb_publishable_NgYD1gNv9m_NBtYWve91jA_R2Dp05Tn";
+var db=supabase.createClient(SB_URL,SB_KEY);
+var app=document.getElementById("app");
+var UF=null,me=null,prof=null,drv=null,tab="trips",cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
+function say(t,good){note={t:t,g:!!good}}
+function ok(r){if(r.error)throw r.error;return r.data}
+function v(i){var e=document.getElementById(i);return e?String(e.value).trim():""}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fm(n){return Number(n).toLocaleString("fr-FR")+" FCFA"}
+function dt(s){return new Date(s).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}
+function opts(sel0,all){return (all?'<option value="">Toutes</option>':"")+cities.map(function(c){return "<option"+(c===sel0?" selected":"")+">"+esc(c)+"</option>"}).join("")}
+function isStaff(){return prof&&(prof.role==="employe"||prof.role==="patron")}
+function tomorrow(h){var d=new Date();d.setDate(d.getDate()+1);d.setHours(h,0,0,0);var p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":00"}
+function phoneInfo(){var d=v("tel").replace(/\D/g,"");if(d.length===12&&d.indexOf("221")===0)d=d.slice(3);if(!/^7\d{8}$/.test(d))throw new Error("Numéro invalide. Exemple : 77 123 45 67");return {email:"221"+d+"@tripteranga.app",phone:"+221"+d}}
+function audit(a){return db.from("audit_log").insert({actor_id:me.id,actor_name:(prof&&prof.name)||me.email,action:a})}
+
+async function load(){
+  var c=await db.from("cities").select("name").order("name");
+  cities=(c.data||[]).map(function(x){return x.name});
+  if(me){
+    prof=(await db.from("profiles").select("*").eq("id",me.id).maybeSingle()).data;
+    drv=(await db.from("drivers").select("*").eq("id",me.id).maybeSingle()).data;
+  }else{prof=null;drv=null}
+  return render();
+}
+function nav(){
+  var t=[["trips","Trajets"]];
+  if(me){t.push(["mine","Mes réservations"],["driver","Chauffeur"]);
+    if(isStaff())t.push(["admin","Admin"]);
+    if(prof&&prof.role==="patron")t.push(["owner","👑 Patron"])}
+  return '<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
+}
+async function render(){
+  var h='<header><h1>🚐 Trip Teranga</h1>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+nav();
+  var body;
+  try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
+  var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"";note=null;
+  app.innerHTML=h+n+body;
+}
+async function view(){
+  if(tab==="auth"&&!me)return authView();
+  if(tab!=="trips"&&!me)return authView();
+  if(tab==="trips")return tripsView();
+  if(tab==="mine")return mineView();
+  if(tab==="driver")return driverView();
+  if(tab==="admin"&&isStaff())return adminView();
+  if(tab==="owner"&&prof&&prof.role==="patron")return ownerView();
+  return tripsView();
+}
+function authView(){
+  return '<div class="card"><h3 style="margin-top:0">Connexion</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" data-act="signin">Se connecter</button><h3>Pas encore de compte ?</h3><label>Votre nom</label><input id="nm" autocomplete="name"><label>Mot secret de récupération (à retenir, pour retrouver votre compte)</label><input id="mot"><button class="btn sec" data-act="signup">Créer mon compte</button><div class="meta" style="margin-top:12px">Mot de passe oublié ? Contactez l’équipe Trip Teranga : elle vous posera des questions secrètes pour vérifier que c’est bien vous.</div></div>';
+}
+function card(t,act){
+  TC[t.id]=t;
+  var r=t.rating_count>0?"★ "+t.rating+" ("+t.rating_count+" avis)":"Nouveau chauffeur";
+  return '<div class="card"><b style="font-size:17px">'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.is_return?' <span class="tag">↩ Retour</span>':"")+'<div class="meta">'+dt(t.depart_at)+" · "+esc(t.car)+'</div><div class="meta">'+esc(t.driver_name)+" · "+r+' <span class="tag">✔ vérifié</span></div><div class="row"><div><span class="price">'+fm(t.price)+'</span><div class="meta">'+t.free_seats+" place(s) libre(s)</div></div>"+(act||"")+"</div></div>";
+}
+async function tripsView(){
+  if(done)return '<div class="card"><h3 style="margin:0">✅ Réservation enregistrée</h3><div class="code">'+esc(done.code)+'</div><div class="meta">'+esc(done.t.from_city)+" → "+esc(done.t.to_city)+" · "+dt(done.t.depart_at)+"<br>"+done.n+" place(s) · total "+fm(done.amount)+"<br>Acompte à payer : "+fm(done.dep)+'<br>Paiement Wave : bientôt disponible. Le chauffeur vous contactera.</div><button class="btn sec" data-act="reset">Retour aux trajets</button></div>';
+  if(sel){
+    var o="";for(var i=1;i<=Math.min(5,sel.free_seats);i++)o+="<option>"+i+"</option>";
+    return card(sel)+'<div class="card"><label style="margin-top:0">Nombre de places</label><select id="np">'+o+'</select><button class="btn" data-act="book">Réserver</button><button class="btn sec" data-act="reset">Retour</button></div>';
+  }
+  var L=ok(await db.from("trips_open").select("*").order("depart_at")).filter(function(t){return t.free_seats>0&&(!q.f||t.from_city===q.f)&&(!q.t||t.to_city===q.t)});
+  return '<div class="card"><div class="row"><div><label style="margin-top:0">Départ</label><select data-q="f">'+opts(q.f,1)+'</select></div><div><label style="margin-top:0">Arrivée</label><select data-q="t">'+opts(q.t,1)+"</select></div></div></div>"+(L.length?L.map(function(t){return card(t,'<button class="btn sm" data-act="pick" data-id="'+t.id+'">Réserver</button>')}).join(""):'<div class="empty">Aucun trajet pour le moment.</div>');
+}
+async function mineView(){
+  var B=ok(await db.from("my_bookings").select("*").order("created_at",{ascending:false}));
+  return B.length?B.map(function(b){return '<div class="card"><b>'+esc(b.from_city)+" → "+esc(b.to_city)+'</b> <span class="tag">'+esc(b.status)+'</span><div class="meta">'+dt(b.depart_at)+" · "+b.seats+" place(s) · "+fm(b.amount)+'</div><div class="meta">Code : <b>'+esc(b.code)+"</b> · acompte "+fm(b.deposit)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>';
+}
+async function driverView(){
+  if(!drv)return '<div class="card"><h3 style="margin-top:0">Devenir chauffeur</h3><div class="meta">Votre dossier sera vérifié avant votre premier trajet.</div><label>Véhicule</label><input id="car" placeholder="Minibus 7 places"><button class="btn" data-act="regdrv">Envoyer ma demande</button></div>';
+  if(drv.status==="attente")return '<div class="card">⏳ Votre dossier est en attente de validation par l’équipe Trip Teranga.</div>';
+  if(drv.status==="refuse")return '<div class="card">Votre demande n’a pas été acceptée. Contactez l’équipe.</div>';
+  var T=ok(await db.from("trips").select("*").eq("driver_id",me.id).order("depart_at",{ascending:false}).limit(20));
+  var B=ok(await db.from("driver_bookings").select("*").order("depart_at",{ascending:false}).limit(30));
+  return '<div class="card"><h3 style="margin-top:0">Publier un trajet</h3><div class="row"><div><label>Départ</label><select id="df">'+opts("Kédougou")+'</select></div><div><label>Arrivée</label><select id="dto">'+opts("Salémata")+'</select></div></div><label>Date et heure</label><input id="dd" type="datetime-local" value="'+tomorrow(7)+'"><div class="row"><div><label>Places</label><input id="ds" type="number" min="1" max="20" value="4"></div><div><label>Prix par place (FCFA)</label><input id="dp" type="number" min="500" step="500" value="3000"></div></div><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="dr" style="width:auto"> Publier aussi mon retour</label><label>Retour : date et heure</label><input id="rd" type="datetime-local" value="'+tomorrow(15)+'"><label>Prix retour par place (FCFA)</label><input id="rp" type="number" min="500" step="500" value="2500"><button class="btn" data-act="publish">Publier</button></div><h3>Mes trajets</h3>'+(T.length?T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.is_return?' <span class="tag">↩ Retour</span>':"")+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+" · "+t.seats+" places · "+fm(t.price)+"</div></div>"}).join(""):'<div class="empty">Aucun trajet.</div>')+"<h3>Réservations reçues</h3>"+(B.length?B.map(function(b){return '<div class="card"><b>'+esc(b.passenger_name)+"</b> · "+esc(b.passenger_phone||"")+'<div class="meta">'+esc(b.from_city)+" → "+esc(b.to_city)+" · "+b.seats+" place(s) · "+esc(b.status)+" · "+esc(b.code)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
+}
+async function adminView(){
+  var D=ok(await db.from("drivers").select("id,car,status,profiles(name,phone)").order("created_at",{ascending:false}));
+  var B=ok(await db.from("bookings").select("code,seats,amount,status,trips(from_city,to_city),profiles(name,phone)").order("created_at",{ascending:false}).limit(30));
+  var T=ok(await db.from("trips").select("id,from_city,to_city,depart_at,suspended").order("depart_at",{ascending:false}).limit(30));
+  var st={ok:"✔ validé",attente:"⏳ en attente",refuse:"✖ refusé"},own=prof.role==="patron";
+  var fu='<h3>Retrouver un client</h3><div class="card"><label style="margin-top:0">Numéro ou nom</label><input id="sq"><button class="btn" data-act="findu">Chercher</button>'+(UF?UF.map(function(u){return '<div class="meta" style="margin-top:10px"><b>'+esc(u.name)+"</b> · "+esc(u.phone||"")+"<br>Mot secret : <b>"+esc(u.recovery_word||"(aucun)")+"</b><br>Inscrit le "+dt(u.created_at)+"</div>"}).join("")||'<div class="meta">Aucun résultat.</div>':"")+"</div>";
+  return fu+"<h3>Chauffeurs</h3>"+(D.length?D.map(function(d){var p=d.profiles||{};var btn=d.status==="attente"?'<div class="row"><button class="btn" data-act="vd" data-id="'+d.id+'">Valider</button><button class="btn sec" data-act="rd" data-id="'+d.id+'">Refuser</button></div>':(own&&d.status==="ok"?'<button class="btn sec" data-act="rd" data-id="'+d.id+'">Révoquer</button>':"");return '<div class="card"><b>'+esc(p.name||"(sans nom)")+'</b> <span class="tag">'+st[d.status]+'</span><div class="meta">'+esc(p.phone||"")+" · "+esc(d.car)+"</div>"+btn+"</div>"}).join(""):'<div class="empty">Aucun chauffeur inscrit.</div>')+"<h3>Trajets</h3>"+T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+'</div><button class="btn sec" data-act="susp" data-id="'+t.id+'" data-s="'+(t.suspended?1:0)+'">'+(t.suspended?"Réactiver":"Suspendre")+"</button></div>"}).join("")+"<h3>Réservations</h3>"+(B.length?B.map(function(b){var p=b.profiles||{},t=b.trips||{};return '<div class="card"><b>'+esc(p.name||"")+"</b> · "+esc(p.phone||"")+'<div class="meta">'+esc(t.from_city)+" → "+esc(t.to_city)+" · "+b.seats+" place(s) · "+fm(b.amount)+" · "+esc(b.status)+" · "+esc(b.code)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
+}
+async function ownerView(){
+  var S=ok(await db.from("settings").select("*").eq("id",1).single());
+  var A=ok(await db.from("bookings").select("amount,status"));
+  var tot=A.filter(function(b){return b.status!=="annule"}).reduce(function(s,b){return s+b.amount},0);
+  var L=ok(await db.from("audit_log").select("*").order("at",{ascending:false}).limit(40));
+  return '<div class="card"><div class="row"><div><div class="price">'+fm(tot)+'</div><div class="meta">ventes totales</div></div><div><div class="price">'+fm(Math.round(tot*S.commission/100))+'</div><div class="meta">votre commission</div></div></div></div><h3>Réglages</h3><div class="card"><label style="margin-top:0">Commission (%)</label><input id="cc" type="number" value="'+S.commission+'"><div class="row"><div><label>Prix min</label><input id="cm" type="number" value="'+S.price_min+'"></div><div><label>Prix max</label><input id="cx" type="number" value="'+S.price_max+'"></div></div><button class="btn" data-act="cfg">Enregistrer</button></div><h3>Villes</h3><div class="card">'+cities.map(function(c){return '<button class="tag" style="border:0;margin:3px" data-act="delcity" data-id="'+esc(c)+'">'+esc(c)+" ✖</button>"}).join("")+'<label>Ajouter une ville</label><input id="cn"><button class="btn" data-act="addcity">Ajouter</button></div><h3>Journal d’activité</h3>'+(L.length?L.map(function(l){return '<div class="card"><div class="meta">'+dt(l.at)+"</div>"+esc(l.actor_name)+" : "+esc(l.action)+"</div>"}).join(""):'<div class="empty">Aucune action.</div>');
+}
+async function act(a,id,el){
+  if(a==="signin"){ok(await db.auth.signInWithPassword({email:phoneInfo().email,password:v("pw")}));var s=await db.auth.getSession();me=s.data.session.user;tab="trips";return load()}
+  if(a==="signup"){if(!v("nm")||!v("mot")){say("Indiquez votre nom et un mot secret de récupération.");return}var pi=phoneInfo();var r=await db.auth.signUp({email:pi.email,password:v("pw"),options:{data:{name:v("nm"),phone:pi.phone,recovery:v("mot")}}});if(r.error)throw r.error;if(!r.data.session){say("Compte créé. Connectez-vous avec votre numéro.",1)}else{me=r.data.session.user;tab="trips";return load()}return}
+  if(a==="signout"){await db.auth.signOut();me=null;prof=null;drv=null;tab="trips";sel=null;done=null;return}
+  if(a==="reset"){sel=null;done=null;return}
+  if(a==="pick"){if(!me){tab="auth";say("Connectez-vous pour réserver.");return}sel=TC[id];return}
+  if(a==="book"){var n=+v("np"),amt=sel.price*n,dep=Math.round(amt*0.3);var r2=ok(await db.from("bookings").insert({trip_id:sel.id,passenger_id:me.id,seats:n,amount:amt,deposit:dep}).select("code").single());done={code:r2.code,t:sel,n:n,amount:amt,dep:dep};sel=null;return}
+  if(a==="regdrv"){if(!v("car")){say("Indiquez votre véhicule.");return}ok(await db.from("drivers").insert({id:me.id,car:v("car")}));return load()}
+  if(a==="publish"){
+    var rows=[{driver_id:me.id,from_city:v("df"),to_city:v("dto"),depart_at:new Date(v("dd")).toISOString(),seats:+v("ds"),price:+v("dp")}];
+    if(document.getElementById("dr").checked)rows.push({driver_id:me.id,from_city:v("dto"),to_city:v("df"),depart_at:new Date(v("rd")).toISOString(),seats:+v("ds"),price:+v("rp"),is_return:true});
+    ok(await db.from("trips").insert(rows));say("Trajet publié.",1);return}
+  if(a==="findu"){var t=v("sq").replace(/[%,()]/g,"");if(!t){UF=null;return}UF=ok(await db.from("profiles").select("name,phone,recovery_word,created_at").or("name.ilike.%"+t+"%,phone.ilike.%"+t+"%").limit(10));return}
+  if(a==="vd"||a==="rd"){ok(await db.from("drivers").update({status:a==="vd"?"ok":"refuse"}).eq("id",id));await audit((a==="vd"?"a validé":"a refusé ou révoqué")+" le chauffeur "+id.slice(0,8));return}
+  if(a==="susp"){var s2=el.dataset.s==="1";ok(await db.from("trips").update({suspended:!s2}).eq("id",id));await audit((s2?"a réactivé":"a suspendu")+" le trajet "+id);return}
+  if(a==="cfg"){ok(await db.from("settings").update({commission:+v("cc"),price_min:+v("cm"),price_max:+v("cx")}).eq("id",1));await audit("réglages modifiés (commission "+v("cc")+" %)");say("Réglages enregistrés.",1);return}
+  if(a==="addcity"){if(v("cn")){ok(await db.from("cities").insert({name:v("cn")}));await audit("ville ajoutée : "+v("cn"));await load()}return}
+  if(a==="delcity"){ok(await db.from("cities").delete().eq("name",id));await audit("ville retirée : "+id);await load();return}
+}
+document.addEventListener("click",async function(e){
+  var b=e.target.closest("[data-tab],[data-act]");if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;sel=null;done=null;return render()}
+  try{await act(b.dataset.act,b.dataset.id,b)}catch(err){var m=err.message||String(err);if(/Invalid login/i.test(m))m="Numéro ou mot de passe incorrect.";else if(/already registered/i.test(m))m="Ce numéro a déjà un compte.";else if(/at least 6|Password should/i.test(m))m="Mot de passe trop court (6 caractères minimum).";else if(/not confirmed/i.test(m))m="Compte non confirmé : contactez l’équipe.";say(m)}
+  render();
+});
+document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.q;if(k){q[k]=e.target.value;render()}});
+(async function(){
+  try{var s=await db.auth.getSession();me=s.data.session?s.data.session.user:null}catch(e){}
+  await load();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>
