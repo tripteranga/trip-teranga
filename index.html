@@ -100,11 +100,18 @@ async function view(){
   return tripsView();
 }
 function telLink(n){return n?'<a href="tel:'+esc(n)+'" style="color:var(--ac);font-weight:700">'+esc(n)+"</a>":""}
-var avail=false,watchId=null,pos=null,sendT=null;
-function pushLoc(){if(pos&&me&&avail)db.rpc("set_location",{p_lat:pos.lat,p_lng:pos.lng,p_available:true})}
+var avail=false,watchId=null,pos=null,sendT=null,locMsg="📡 En attente de la position…";
+async function pushLoc(){
+  if(!(pos&&me&&avail))return;
+  var r=await db.rpc("set_location",{p_lat:pos.lat,p_lng:pos.lng,p_available:true});
+  if(r.error)locMsg="⚠ Erreur d’envoi : "+r.error.message;
+  else if(r.data===false)locMsg="⚠ Compte non validé comme Tiak-Tiak. Contactez l’équipe.";
+  else locMsg="✔ Position envoyée à "+new Date().toLocaleTimeString("fr-FR");
+}
 function startTrack(){
   if(!navigator.geolocation){say("La position n’est pas disponible sur cet appareil.");return false}
-  watchId=navigator.geolocation.watchPosition(function(p){pos={lat:p.coords.latitude,lng:p.coords.longitude};pushLoc()},function(){say("Activez la localisation pour recevoir des courses.");stopTrack();render()},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  locMsg="📡 En attente de la position…";
+  watchId=navigator.geolocation.watchPosition(function(p){pos={lat:p.coords.latitude,lng:p.coords.longitude};pushLoc()},function(e){var c=e&&e.code;locMsg=c===1?"Localisation refusée":c===2?"Position indisponible":"Délai dépassé";say(locMsg+". Autorisez la localisation du navigateur dans les Réglages, puis réessayez.");stopTrack();render()},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
   sendT=setInterval(pushLoc,20000);
   return true;
 }
@@ -128,7 +135,7 @@ async function tiakView(){
 async function tiakDriverView(){
   var Q=ok(await db.from("tiak_requests").select("*").order("created_at",{ascending:true}));
   var mine=Q.filter(function(r){return r.mine&&r.status==="acceptee"}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"}),done=Q.filter(function(r){return r.mine&&r.status==="terminee"}).slice(-5);
-  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div><button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)"><b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div><button class="btn" data-act="rfin" data-id="'+r.id+'">Course terminée</button></div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
+  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div>'+(avail?'<div class="meta"><b>'+esc(locMsg)+"</b></div>":"")+'<button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)"><b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div><button class="btn" data-act="rfin" data-id="'+r.id+'">Course terminée</button></div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
   h+="<h3>Demandes en attente</h3>"+(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div><div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>');
   if(done.length)h+="<h3>Dernières courses</h3>"+done.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
