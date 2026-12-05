@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f7a3f">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Trip Teranga</title>
 <style>
@@ -81,7 +81,7 @@ function nav(){
   return '<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
 }
 async function render(){
-  var h='<header><h1>🚐 Trip Teranga</h1>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+(me&&tab!=="home"?'<button class="lnk" data-act="mode" style="padding:0 0 10px">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>":"")+nav();
+  var h='<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+(me&&tab!=="home"?'<button class="lnk" data-act="mode" style="padding:0 0 10px">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"";note=null;
@@ -141,7 +141,7 @@ async function tiakDriverView(){
   return h;
 }
 function homeView(){
-  return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button><button class="opt" data-act="home2"><b>🏍️ Tiak-Tiak</b><div class="meta">Commandez une moto pour un déplacement immédiat.</div></button>';
+  return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button><button class="opt" data-act="home2"><b>🏍️ Tiak-Tiak</b><div class="meta">Moto avec chauffeur – Course immédiate</div></button>';
 }
 function authView(){
   return '<div class="card"><h3 style="margin-top:0">Connexion</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" data-act="signin">Se connecter</button><h3>Pas encore de compte ?</h3><label>Vous êtes</label><select id="rl"><option value="passager">Passager</option><option value="chauffeur">Chauffeur (voiture, minibus, pick-up)</option><option value="tiak">Motard Tiak-Tiak</option></select><label>Votre nom</label><input id="nm" autocomplete="name"><label>Mot secret de récupération (à retenir, pour retrouver votre compte)</label><input id="mot"><button class="btn sec" data-act="signup">Créer mon compte</button><div class="meta" style="margin-top:12px">Mot de passe oublié ? Contactez l’équipe Trip Teranga : elle vous posera des questions secrètes pour vérifier que c’est bien vous.</div></div>';
@@ -170,7 +170,7 @@ async function driverView(){
   if(drv.status==="attente")return '<div class="card">⏳ Votre dossier est en attente de validation par l’équipe Trip Teranga.</div>';
   if(drv.status==="refuse")return '<div class="card">Votre demande n’a pas été acceptée. Contactez l’équipe.</div>';
   var pre="";
-  if(drv.kind==="tiak"){pre='<div class="tabs" style="margin-bottom:10px"><button data-act="sub" data-id="tiak" class="'+(dsub==="tiak"?"on":"")+'">🏍️ Tiak-Tiak</button><button data-act="sub" data-id="trips" class="'+(dsub==="trips"?"on":"")+'">🚐 Covoiturage</button></div>';if(dsub==="tiak")return pre+await tiakDriverView()}
+  if(drv.kind==="tiak"){pre='<div class="tabs" style="margin-bottom:10px"><button data-act="sub" data-id="tiak" class="'+(dsub==="tiak"?"on":"")+'">🏍️ Tiak-Tiak</button><button data-act="sub" data-id="trips" class="'+(dsub==="trips"?"on":"")+'">🚗 Covoiturage</button></div>';if(dsub==="tiak")return pre+await tiakDriverView()}
   var T=ok(await db.from("trips").select("*").eq("driver_id",me.id).order("depart_at",{ascending:false}).limit(20));
   var B=ok(await db.from("driver_bookings").select("*").order("depart_at",{ascending:false}).limit(30));
   return pre+'<div class="card"><h3 style="margin-top:0">Publier un trajet</h3><div class="row"><div><label>Départ</label><select id="df">'+opts("Kédougou")+'</select></div><div><label>Arrivée</label><select id="dto">'+opts("Salémata")+'</select></div></div><label>Date et heure</label><input id="dd" type="datetime-local" value="'+tomorrow(7)+'"><div class="row"><div><label>Places</label><input id="ds" type="number" min="1" max="20" value="4"></div><div><label>Prix par place (FCFA)</label><input id="dp" type="number" min="500" step="500" value="3000"></div></div><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="dr" style="width:auto"> Publier aussi mon retour</label><label>Retour : date et heure</label><input id="rd" type="datetime-local" value="'+tomorrow(15)+'"><label>Prix retour par place (FCFA)</label><input id="rp" type="number" min="500" step="500" value="2500"><button class="btn" data-act="publish">Publier</button></div><h3>Mes trajets</h3>'+(T.length?T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.is_return?' <span class="tag">↩ Retour</span>':"")+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+" · "+t.seats+" places · "+fm(t.price)+"</div></div>"}).join(""):'<div class="empty">Aucun trajet.</div>')+"<h3>Réservations reçues</h3>"+(B.length?B.map(function(b){return '<div class="card"><b>'+esc(b.passenger_name)+"</b> · "+esc(b.passenger_phone||"")+'<div class="meta">'+esc(b.from_city)+" → "+esc(b.to_city)+" · "+b.seats+" place(s) · "+esc(b.status)+" · "+esc(b.code)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
