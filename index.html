@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f7a3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip Teranga">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -48,6 +52,17 @@ var app=document.getElementById("app");
 var UF=null,me=null,prof=null,drv=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
 function say(t,good){note={t:t,g:!!good}}
 function setMode(){try{localStorage.setItem("tt_mode",mode)}catch(e){}}
+var deferredPrompt=null;
+function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;if(tab==="home")render()});
+window.addEventListener("appinstalled",function(){deferredPrompt=null;if(tab==="home")render()});
+function installCard(){
+  if(isStandalone())return "";
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(deferredPrompt)return '<div class="card"><b>📲 Installer l’application</b><div class="meta">Ajoutez Trip Teranga à votre écran d’accueil, comme une application.</div><button class="btn" data-act="install">Installer Trip Teranga</button></div>';
+  if(ios)return '<div class="card"><b>📲 Installer l’application</b><div class="meta">Dans <b>Safari</b>, touchez l’icône <b>Partager</b> (le carré avec une flèche), puis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</div></div>';
+  return '<div class="card"><b>📲 Installer l’application</b><div class="meta">Dans <b>Chrome</b>, touchez les <b>trois points</b>, puis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</div></div>';
+}
 var TP=500,tf={from:"",to:"",lat:null,lng:null},kindPref="covoiturage",dsub="tiak";
 function ok(r){if(r.error)throw r.error;return r.data}
 function v(i){var e=document.getElementById(i);return e?String(e.value).trim():""}
@@ -141,7 +156,7 @@ async function tiakDriverView(){
   return h;
 }
 function homeView(){
-  return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button><button class="opt" data-act="home2"><b>🏍️ Tiak-Tiak</b><div class="meta">Moto avec chauffeur – Course immédiate</div></button>';
+  return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button><button class="opt" data-act="home2"><b>🏍️ Tiak-Tiak</b><div class="meta">Moto avec chauffeur – Course immédiate</div></button>'+installCard();
 }
 function authView(){
   return '<div class="card"><h3 style="margin-top:0">Connexion</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" data-act="signin">Se connecter</button><h3>Pas encore de compte ?</h3><label>Vous êtes</label><select id="rl"><option value="passager">Passager</option><option value="chauffeur">Chauffeur (voiture, minibus, pick-up)</option><option value="tiak">Motard Tiak-Tiak</option></select><label>Votre nom</label><input id="nm" autocomplete="name"><label>Mot secret de récupération (à retenir, pour retrouver votre compte)</label><input id="mot"><button class="btn sec" data-act="signup">Créer mon compte</button><div class="meta" style="margin-top:12px">Mot de passe oublié ? Contactez l’équipe Trip Teranga : elle vous posera des questions secrètes pour vérifier que c’est bien vous.</div></div>';
@@ -195,6 +210,7 @@ async function act(a,id,el){
   if(a==="signup"){if(!v("nm")||!v("mot")){say("Indiquez votre nom et un mot secret de récupération.");return}var pi=phoneInfo();var r=await db.auth.signUp({email:pi.email,password:v("pw"),options:{data:{name:v("nm"),phone:pi.phone,recovery:v("mot")}}});if(r.error)throw r.error;if(!r.data.session){say("Compte créé. Connectez-vous avec votre numéro.",1)}else{var rv=v("rl"),rl=rv==="passager"?"passager":"chauffeur";kindPref=rv==="tiak"?"tiak":"covoiturage";me=r.data.session.user;mode=rl;modeSet=true;setMode();await load();tab=mode==="chauffeur"?"driver":"trips";return render()}return}
   if(a==="signout"){if(avail)stopTrack();await db.auth.signOut();me=null;prof=null;drv=null;tab="home";modeSet=false;sel=null;done=null;return}
   if(a==="reset"){sel=null;done=null;return}
+  if(a==="install"){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}return}
   if(a==="mode"){if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
   if(a==="home2"){if(!me){tab="auth";say("Connectez-vous pour commander une moto.");return}if(mode==="chauffeur"){mode="passager";setMode()}tab="tiak";return}
