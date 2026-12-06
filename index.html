@@ -121,18 +121,22 @@ async function view(){
   return tripsView();
 }
 function telLink(n){return n?'<a href="tel:'+esc(n)+'" style="color:var(--ac);font-weight:700">'+esc(n)+"</a>":""}
-var live={map:null,cm:null,dm:null},LD={mode:"client",c:null,d:null,seen:null};
+function grabPos(){
+  tf.trying=true;
+  navigator.geolocation.getCurrentPosition(function(p){tf.lat=p.coords.latitude;tf.lng=p.coords.longitude;tf.trying=false;render()},function(){tf.trying=false;tf.denied=true;render()},{enableHighAccuracy:true,timeout:15000});
+}
+var live={map:null,cm:null,dm:null,line:null},LD={mode:"client",c:null,d:null,seen:null,route:null},routeAt=0;
 function hav(a,b){var t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lng-a.lng)*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)*Math.sin(dn/2);return 12742*Math.asin(Math.sqrt(x))}
 function etaText(){
   var cl=LD.mode==="client",who=cl?"Votre moto":"Le client";
   if(!LD.c||!LD.d)return cl?"📡 En attente de la position du motard…":"📍 Position du client indisponible : appelez-le.";
-  var km=hav(LD.c,LD.d);
+  var km=LD.route?LD.route.km:hav(LD.c,LD.d);
   if(km<0.1)return who+(cl?" est arrivée.":" est tout près.");
   var old=LD.seen&&(Date.now()-new Date(LD.seen).getTime()>90000);
-  return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+Math.max(1,Math.round(km/20*60))+" min"+(old?" (position ancienne)":"");
+  return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.mode=mode;
+  LD.mode=mode;LD.route=null;
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
@@ -142,6 +146,7 @@ function pinIcon(e){return L.divIcon({html:e,className:"pin",iconSize:[32,32],ic
 function fitMap(){if(live.map&&LD.c&&LD.d)live.map.fitBounds([[LD.c.lat,LD.c.lng],[LD.d.lat,LD.d.lng]],{padding:[40,40],maxZoom:16})}
 function initMap(){
   if(live.map){live.map.remove();live.map=null;live.cm=null;live.dm=null}
+  live.line=null;
   var el=document.getElementById("map");
   if(!el||!window.L)return;
   var ctr=LD.c||LD.d,m=L.map(el).setView([ctr.lat,ctr.lng],15);
@@ -150,6 +155,7 @@ function initMap(){
   if(LD.c)live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:pinIcon("📍")}).addTo(m);
   if(LD.d)live.dm=L.marker([LD.d.lat,LD.d.lng],{icon:pinIcon("🏍️")}).addTo(m);
   fitMap();
+  routeUpdate(true).then(function(){var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>"});
 }
 function setDriver(d){
   if(!d)return;
@@ -157,6 +163,27 @@ function setDriver(d){
   if(!live.map)return;
   if(live.dm)live.dm.setLatLng([d.lat,d.lng]);
   else{live.dm=L.marker([d.lat,d.lng],{icon:pinIcon("🏍️")}).addTo(live.map);fitMap()}
+}
+async function routeUpdate(force){
+  if(!live.map||!LD.c||!LD.d)return;
+  var now=Date.now();
+  if(!force&&now-routeAt<15000)return;
+  routeAt=now;
+  try{
+    var u="https://router.project-osrm.org/route/v1/driving/"+LD.d.lng+","+LD.d.lat+";"+LD.c.lng+","+LD.c.lat+"?overview=full&geometries=geojson";
+    var j=await (await fetch(u)).json();
+    if(j.routes&&j.routes[0]){
+      var rt=j.routes[0],pts=rt.geometry.coordinates.map(function(c){return [c[1],c[0]]});
+      LD.route={km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60))};
+      if(live.line){live.line.setLatLngs(pts);live.line.setStyle({dashArray:null,weight:5})}
+      else live.line=L.polyline(pts,{color:"#1f7a3f",weight:5,opacity:.85}).addTo(live.map);
+      return;
+    }
+  }catch(e){}
+  LD.route=null;
+  var p2=[[LD.d.lat,LD.d.lng],[LD.c.lat,LD.c.lng]];
+  if(live.line){live.line.setLatLngs(p2);live.line.setStyle({dashArray:"6 8",weight:4})}
+  else live.line=L.polyline(p2,{color:"#1f7a3f",weight:4,opacity:.85,dashArray:"6 8"}).addTo(live.map);
 }
 async function refreshLive(){
   if(LD.mode==="client"){
@@ -169,10 +196,15 @@ async function refreshLive(){
     if(!Q.length)return render();
     if(pos)setDriver({lat:pos.lat,lng:pos.lng});
   }
+  await routeUpdate(false);
   var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>";
 }
 function navBtns(r){
-  if(r.client_lat==null)return '<div class="meta">Le client n’a pas partagé sa position : appelez-le pour le retrouver.</div>';
+  if(!("client_lat" in r))return '<div class="er">⚠ La base de données n’est pas à jour (script « suivi »).</div>';
+  if(r.client_lat==null){
+    var q0=encodeURIComponent((r.from_place||"")+", Kédougou");
+    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn sec" href="https://www.google.com/maps/search/?api=1&amp;query='+q0+'" target="_blank" rel="noopener">🔎 Chercher « '+esc(r.from_place)+' » dans Google Maps</a>';
+  }
   var q=r.client_lat+","+r.client_lng;
   return '<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+q+'&amp;travelmode=driving" target="_blank" rel="noopener">🧭 Y aller avec Google Maps</a><a class="btn sec" href="https://maps.apple.com/?daddr='+q+'&amp;dirflg=d" target="_blank" rel="noopener">🧭 Y aller avec Plans (Apple)</a>';
 }
@@ -204,7 +236,13 @@ async function tiakView(){
   var cur=R.filter(function(r){return r.status==="demande"||r.status==="acceptee"})[0],h="";
   if(cur&&cur.status==="demande")h+='<div class="card"><b>⏳ Recherche d’un conducteur…</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
   else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>✅ Votre conducteur arrive</b>'+mapHtml("client",cur)+'<div class="meta">'+esc(cur.driver_name||"")+" · "+esc(cur.moto||"")+"</div><div class=\"meta\">"+telLink(cur.driver_phone)+'</div><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button></div>';
-  else h+='<div class="card"><h3 style="margin-top:0">Commander une moto</h3><label>Départ (quartier ou lieu)</label><input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché"><label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Ex. Gare routière"><button class="btn sec" data-act="gps">'+(tf.lat?"📍 Position enregistrée ✔":"📍 Utiliser ma position (recommandé)")+'</button><div class="meta">Votre position sert uniquement à trouver les motos proches de vous.</div><div class="meta" style="margin-top:10px">Prix fixe : <b>'+fm(TP)+'</b>, payé en espèces au conducteur.</div><button class="btn" data-act="ask">Demander une moto</button></div>';
+  else{
+    var gm=tf.mode!=="text";
+    if(gm&&!tf.lat&&!tf.trying&&!tf.denied&&navigator.geolocation)grabPos();
+    h+='<div class="card"><h3 style="margin-top:0">Commander une moto</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
+     +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : la moto viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px"><div class="meta">Indiquez un lieu connu : le motard vous appellera si besoin.</div>')
+     +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Ex. Gare routière"><div class="meta" style="margin-top:10px">Prix fixe : <b>'+fm(TP)+'</b>, payé en espèces au conducteur.</div><button class="btn" data-act="ask">Demander une moto</button></div>';
+  }
   var old=R.filter(function(r){return r!==cur});
   if(old.length)h+="<h3>Mes courses</h3>"+old.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b> <span class="tag">'+esc(r.status)+'</span><div class="meta">'+dt(r.created_at)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
@@ -277,7 +315,15 @@ async function act(a,id,el){
   if(a==="mode"){if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
   if(a==="home2"){if(!me){tab="auth";say("Connectez-vous pour commander une moto.");return}if(mode==="chauffeur"){mode="passager";setMode()}tab="tiak";return}
-  if(a==="ask"){var f=v("tf"),t2=v("tt");tf.from=f;tf.to=t2;if(f.length<2||t2.length<2){say("Indiquez votre départ et votre destination.");return}ok(await db.from("rides").insert({client_id:me.id,from_place:f,to_place:t2,price:TP,from_lat:tf.lat||null,from_lng:tf.lng||null}));tf={from:"",to:"",lat:null,lng:null};say("Demande envoyée.",1);return}
+  if(a==="dep"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;tf.mode=id;tf.lat=null;tf.lng=null;tf.denied=false;tf.trying=false;return}
+  if(a==="ask"){
+    var gm2=tf.mode!=="text",t2=v("tt");tf.to=t2;
+    if(!gm2)tf.from=v("tf");
+    if(t2.length<2){say("Indiquez votre destination.");return}
+    if(gm2&&!tf.lat){say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
+    if(!gm2&&tf.from.length<2){say("Indiquez votre lieu de départ.");return}
+    ok(await db.from("rides").insert({client_id:me.id,from_place:gm2?"Ma position (GPS)":tf.from,to_place:t2,price:TP,from_lat:gm2?tf.lat:null,from_lng:gm2?tf.lng:null}));
+    tf={from:"",to:"",lat:null,lng:null,mode:tf.mode};say("Demande envoyée.",1);return}
   if(a==="gps"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;var gp=await new Promise(function(res,rej){if(!navigator.geolocation)return rej(new Error("La position n’est pas disponible."));navigator.geolocation.getCurrentPosition(res,function(){rej(new Error("Localisation refusée. Autorisez-la dans les réglages du navigateur."))},{enableHighAccuracy:true,timeout:15000})});tf.lat=gp.coords.latitude;tf.lng=gp.coords.longitude;say("Position enregistrée.",1);return}
   if(a==="sub"){dsub=id;return}
   if(a==="avail"){if(!avail){avail=true;if(!startTrack())avail=false}else stopTrack();return}
