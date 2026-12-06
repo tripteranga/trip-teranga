@@ -136,7 +136,7 @@ function etaText(){
   return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.mode=mode;LD.route=null;
+  LD.mode=mode;LD.route=null;LD.status=r.status;
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
@@ -188,22 +188,33 @@ async function routeUpdate(force){
 async function refreshLive(){
   if(LD.mode==="client"){
     var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(1)),r=R[0];
-    if(!r||r.status!=="acceptee")return render();
+    if(!r||r.status!==LD.status)return render();
     LD.seen=r.driver_seen_at;
     if(r.driver_lat!=null)setDriver({lat:r.driver_lat,lng:r.driver_lng});
   }else{
-    var Q=ok(await db.from("tiak_requests").select("id,status,mine").eq("mine",true).eq("status","acceptee"));
-    if(!Q.length)return render();
+    var Q=ok(await db.from("tiak_requests").select("id,status,mine").eq("mine",true).in("status",["acceptee","arrivee","en_cours"]));
+    if(!Q.length||Q[0].status!==LD.status)return render();
     if(pos)setDriver({lat:pos.lat,lng:pos.lng});
   }
   await routeUpdate(false);
   var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>";
 }
+function searchUrl(t){
+  var q=encodeURIComponent(t||"");
+  return pos?"https://www.google.com/maps/search/"+q+"/@"+pos.lat+","+pos.lng+",14z":"https://www.google.com/maps/search/?api=1&amp;query="+q;
+}
+function driverStatusLine(r){
+  return r.status==="arrivee"?'<div class="meta"><b>📍 Vous êtes arrivé chez le client.</b></div>':'<div class="meta"><b>🏍️ Course en cours</b></div>';
+}
+function driverActions(r){
+  if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>';
+  if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>';
+  return '<a class="btn" href="'+searchUrl(r.to_place)+'" target="_blank" rel="noopener">🧭 Aller à la destination</a><button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
+}
 function navBtns(r){
   if(!("client_lat" in r))return '<div class="er">⚠ La base de données n’est pas à jour (script « suivi »).</div>';
   if(r.client_lat==null){
-    var q0=encodeURIComponent((r.from_place||"")+", Kédougou");
-    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn sec" href="https://www.google.com/maps/search/?api=1&amp;query='+q0+'" target="_blank" rel="noopener">🔎 Chercher « '+esc(r.from_place)+' » dans Google Maps</a>';
+    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn sec" href="'+searchUrl(r.from_place)+'" target="_blank" rel="noopener">🔎 Chercher « '+esc(r.from_place)+' » dans Google Maps</a>';
   }
   var q=r.client_lat+","+r.client_lng;
   return '<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+q+'&amp;travelmode=driving" target="_blank" rel="noopener">🧭 Y aller avec Google Maps</a><a class="btn sec" href="https://maps.apple.com/?daddr='+q+'&amp;dirflg=d" target="_blank" rel="noopener">🧭 Y aller avec Plans (Apple)</a>';
@@ -233,9 +244,9 @@ function stopTrack(){
 async function tiakView(){
   var S=ok(await db.from("settings").select("tiak_price").eq("id",1).single());TP=S.tiak_price||500;
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(10));
-  var cur=R.filter(function(r){return r.status==="demande"||r.status==="acceptee"})[0],h="";
+  var cur=R.filter(function(r){return ["demande","acceptee","arrivee","en_cours"].indexOf(r.status)>=0})[0],h="";
   if(cur&&cur.status==="demande")h+='<div class="card"><b>⏳ Recherche d’un conducteur…</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
-  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>✅ Votre conducteur arrive</b>'+mapHtml("client",cur)+'<div class="meta">'+esc(cur.driver_name||"")+" · "+esc(cur.moto||"")+"</div><div class=\"meta\">"+telLink(cur.driver_phone)+'</div><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button></div>';
+  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre moto est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?"":mapHtml("client",cur))+'<div class="meta">'+esc(cur.driver_name||"")+" · "+esc(cur.moto||"")+"</div><div class=\"meta\">"+telLink(cur.driver_phone)+'</div><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div>'+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
   else{
     var gm=tf.mode!=="text";
     if(gm&&!tf.lat&&!tf.trying&&!tf.denied&&navigator.geolocation)grabPos();
@@ -249,9 +260,9 @@ async function tiakView(){
 }
 async function tiakDriverView(){
   var Q=ok(await db.from("tiak_requests").select("*").order("created_at",{ascending:true}));
-  var mine=Q.filter(function(r){return r.mine&&r.status==="acceptee"}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"}),done=Q.filter(function(r){return r.mine&&r.status==="terminee"}).slice(-5);
+  var mine=Q.filter(function(r){return r.mine&&["acceptee","arrivee","en_cours"].indexOf(r.status)>=0}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"}),done=Q.filter(function(r){return r.mine&&r.status==="terminee"}).slice(-5);
   if(mine.length&&!avail&&watchId==null){avail=true;if(!startTrack())avail=false}
-  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div>'+(avail?'<div class="meta"><b>'+esc(locMsg)+"</b></div>":"")+'<button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+mapHtml("driver",r)+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div>'+navBtns(r)+'<button class="btn" data-act="rfin" data-id="'+r.id+'">Course terminée</button></div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
+  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div>'+(avail?'<div class="meta"><b>'+esc(locMsg)+"</b></div>":"")+'<button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+(r.status==="acceptee"?mapHtml("driver",r):driverStatusLine(r))+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div>'+driverActions(r)+'</div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
   h+="<h3>Demandes en attente</h3>"+(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div><div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>');
   if(done.length)h+="<h3>Dernières courses</h3>"+done.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
@@ -327,6 +338,8 @@ async function act(a,id,el){
   if(a==="gps"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;var gp=await new Promise(function(res,rej){if(!navigator.geolocation)return rej(new Error("La position n’est pas disponible."));navigator.geolocation.getCurrentPosition(res,function(){rej(new Error("Localisation refusée. Autorisez-la dans les réglages du navigateur."))},{enableHighAccuracy:true,timeout:15000})});tf.lat=gp.coords.latitude;tf.lng=gp.coords.longitude;say("Position enregistrée.",1);return}
   if(a==="sub"){dsub=id;return}
   if(a==="avail"){if(!avail){avail=true;if(!startTrack())avail=false}else stopTrack();return}
+  if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say("Le client est prévenu de votre arrivée.",1);return}
+  if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say("Course démarrée.",1);return}
   if(a==="rrefuse"){ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
   if(a==="rcancel"){ok(await db.rpc("cancel_ride",{p_id:+id}));say("Course annulée.",1);return}
   if(a==="racc"){var okk=ok(await db.rpc("accept_ride",{p_id:+id}));say(okk?"Course acceptée.":"Cette course a déjà été prise.",!!okk);return}
