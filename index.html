@@ -125,18 +125,30 @@ function vp(){return veh==="voiture"?CP:TP}
 function vw(){return veh==="voiture"?"voiture":"moto"}
 function telLink(n){return n?'<a href="tel:'+esc(n)+'" style="color:var(--ac);font-weight:700">'+esc(n)+"</a>":""}
 function orderInfo(){
-  var n=LD.motos?LD.motos.length:0,km=null,pick=0,h='<b>'+(veh==="voiture"?"🚕 Voiture":"🏍️ Tiak-Tiak")+'</b> · '+fm(vp())+'<div class="meta">';
-  if(!n)h+="Aucune "+vw()+" disponible à proximité pour le moment.";
-  else{km=Math.min.apply(null,LD.motos.map(function(m){return Number(m.km)}));pick=Math.max(1,Math.round(km/20*60));h+="🟢 "+n+" "+vw()+(n>1?"s":"")+" à proximité · prise en charge ≈ "+pick+" min"}
-  if(LD.trip){var t=new Date(Date.now()+(pick+LD.trip.min)*60000);h+="<br>🏁 Trajet "+LD.trip.km.toFixed(1).replace(".",",")+" km · arrivée ≈ "+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")}
-  return h+"</div>";
+  var h='<div class="meta" style="margin:0 0 2px">Choisissez votre course</div>';
+  ["moto","voiture"].forEach(function(v){
+    var arr=(v==="voiture"?LD.cars:LD.motos)||[],n=arr.length,pick=0,price=v==="voiture"?CP:TP,sel=veh===v,sub;
+    if(!n)sub="Aucun conducteur disponible pour le moment";
+    else{var km=Math.min.apply(null,arr.map(function(m){return Number(m.km)}));pick=Math.max(1,Math.round(km/20*60));sub="🟢 "+n+" disponible"+(n>1?"s":"")+" · prise en charge ≈ "+pick+" min"}
+    if(LD.trip&&n){var t=new Date(Date.now()+(pick+LD.trip.min)*60000);sub+="<br>🏁 arrivée ≈ "+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")}
+    h+='<div data-act="veh" data-id="'+v+'" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:2px solid '+(sel?"var(--ac)":"var(--bd)")+';border-radius:12px;cursor:pointer"><div><b>'+(v==="voiture"?"🚕 Voiture":"🏍️ Tiak-Tiak")+'</b><div class="meta">'+sub+'</div></div><div class="price">'+fm(price)+'</div></div>';
+  });
+  if(LD.trip)h+='<div class="meta" style="margin-top:8px">🏁 Trajet '+LD.trip.km.toFixed(1).replace(".",",")+' km</div>';
+  return h;
 }
 function updateInfo(){var e=document.getElementById("oinfo");if(e)e.innerHTML=orderInfo()}
 async function fetchMotos(){
   if(!live.map||LD.mode!=="order"||!LD.c)return;
-  try{LD.motos=ok(await db.rpc("nearby_motos",{p_lat:LD.c.lat,p_lng:LD.c.lng,p_vehicle:veh}))||[]}catch(e){LD.motos=[]}
-  if(live.mlayer){live.mlayer.clearLayers();LD.motos.forEach(function(m){L.marker([m.lat,m.lng],{icon:pinIcon(veh==="voiture"?"🚕":"🏍️")}).addTo(live.mlayer)})}
-  if(!LD.dest&&LD.motos.length&&!live.fitted){live.fitted=true;live.map.fitBounds([[LD.c.lat,LD.c.lng]].concat(LD.motos.map(function(m){return [m.lat,m.lng]})),{padding:[40,40],maxZoom:15})}
+  try{
+    var rs=await Promise.all([db.rpc("nearby_motos",{p_lat:LD.c.lat,p_lng:LD.c.lng,p_vehicle:"moto"}),db.rpc("nearby_motos",{p_lat:LD.c.lat,p_lng:LD.c.lng,p_vehicle:"voiture"})]);
+    LD.motos=ok(rs[0])||[];LD.cars=ok(rs[1])||[];
+  }catch(e){LD.motos=[];LD.cars=[]}
+  if(live.mlayer){live.mlayer.clearLayers();
+    LD.motos.forEach(function(m){L.marker([m.lat,m.lng],{icon:pinIcon("🏍️")}).addTo(live.mlayer)});
+    LD.cars.forEach(function(m){L.marker([m.lat,m.lng],{icon:pinIcon("🚕")}).addTo(live.mlayer)});
+  }
+  var all=LD.motos.concat(LD.cars);
+  if(!LD.dest&&all.length&&!live.fitted){live.fitted=true;live.map.fitBounds([[LD.c.lat,LD.c.lng]].concat(all.map(function(m){return [m.lat,m.lng]})),{padding:[40,40],maxZoom:15})}
   updateInfo();
 }
 async function setDest(lat,lng){
@@ -272,8 +284,8 @@ function driverStatusLine(r){
   return r.status==="arrivee"?'<div class="meta"><b>📍 Vous êtes arrivé chez le client.</b></div>':'<div class="meta"><b>🏍️ Course en cours</b></div>';
 }
 function driverActions(r){
-  if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>';
-  if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>';
+  if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
+  if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   var dn=r.to_lat!=null?'<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+r.to_lat+','+r.to_lng+'&amp;travelmode=driving" target="_blank" rel="noopener">🧭 Destination avec Google Maps</a><a class="btn sec" href="https://maps.apple.com/?daddr='+r.to_lat+','+r.to_lng+'&amp;dirflg=d" target="_blank" rel="noopener">🧭 Destination avec Plans (Apple)</a>':'<a class="btn" href="'+searchUrl(r.to_place)+'" target="_blank" rel="noopener">🧭 Chercher la destination</a>';
   return dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
 }
@@ -320,7 +332,7 @@ async function tiakView(){
     LD.c=gm&&tf.lat?{lat:tf.lat,lng:tf.lng}:null;
     LD.dest=tf.dlat!=null?{lat:tf.dlat,lng:tf.dlng}:null;
     h+=(LD.c?'<div id="map" class="map tall"></div><div class="card" id="oinfo">'+orderInfo()+'</div>':"")
-     +'<div class="card"><div class="row"><button class="btn'+(veh==="moto"?"":" sec")+'" style="margin-top:0" data-act="veh" data-id="moto">🏍️ Moto</button><button class="btn'+(veh==="voiture"?"":" sec")+'" style="margin-top:0" data-act="veh" data-id="voiture">🚕 Voiture</button></div><h3>Commander '+(veh==="voiture"?"une voiture":"une moto")+'</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
+     +'<div class="card">'+(LD.c?"":'<div class="row"><button class="btn'+(veh==="moto"?"":" sec")+'" style="margin-top:0" data-act="veh" data-id="moto">🏍️ Moto</button><button class="btn'+(veh==="voiture"?"":" sec")+'" style="margin-top:0" data-act="veh" data-id="voiture">🚕 Voiture</button></div>')+'<h3'+(LD.c?' style="margin-top:0"':'')+'>Commander '+(veh==="voiture"?"une voiture":"une moto")+'</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
      +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : la "+vw()+" viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px"><div class="meta">Indiquez un lieu connu : le motard vous appellera si besoin.</div>')
      +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Nom du lieu (ou touchez la carte)">'
      +(LD.c?'<div class="meta" id="dmsg">'+(tf.dlat!=null?"✔ Destination choisie sur la carte.":"Touchez la carte pour choisir votre destination.")+"</div>":'<div class="meta" style="margin-top:10px">Prix fixe : <b>'+fm(vp())+'</b>, payé en espèces au conducteur.</div>')
@@ -419,8 +431,8 @@ async function act(a,id,el){
   if(a==="install"){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}return}
   if(a==="mode"){if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
-  if(a==="home2"||a==="home3"){if(!me){tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";LD.motos=[];live.fitted=false;tab="tiak";return}
-  if(a==="veh"){veh=id==="voiture"?"voiture":"moto";LD.motos=[];live.fitted=false;return}
+  if(a==="home2"||a==="home3"){if(!me){tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
+  if(a==="veh"){veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
   if(a==="dep"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;tf.mode=id;tf.lat=null;tf.lng=null;tf.denied=false;tf.trying=false;return}
   if(a==="ask"){
     var gm2=tf.mode!=="text",t2=v("tt");tf.to=t2;
@@ -443,6 +455,7 @@ async function act(a,id,el){
   if(a==="rrefuse"){ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
   if(a==="rcancel"){ok(await db.rpc("cancel_ride",{p_id:+id}));say("Course annulée.",1);return}
   if(a==="racc"){var okk=ok(await db.rpc("accept_ride",{p_id:+id}));say(okk?"Course acceptée.":"Cette course a déjà été prise.",!!okk);return}
+  if(a==="rdcancel"){if(!confirm("Annuler cette course ? Elle sera proposée à un autre conducteur."))return;var rc=ok(await db.rpc("driver_cancel_ride",{p_id:+id}));say(rc?"Course annulée : elle est proposée à un autre conducteur.":"Impossible d’annuler : la course est déjà en cours ou terminée.",!!rc);return}
   if(a==="rfin"){ok(await db.rpc("finish_ride",{p_id:+id}));say("Course terminée.",1);return}
   if(a==="pick"){if(!me){tab="auth";say("Connectez-vous pour réserver.");return}sel=TC[id];return}
   if(a==="book"){var n=+v("np"),amt=sel.price*n,dep=Math.round(amt*0.3);var r2=ok(await db.from("bookings").insert({trip_id:sel.id,passenger_id:me.id,seats:n,amount:amt,deposit:dep}).select("code").single());done={code:r2.code,t:sel,n:n,amount:amt,dep:dep};sel=null;return}
