@@ -97,12 +97,13 @@ function nav(){
   if(!me)t.push(["trips","Trajets"]);
   else if(mode==="chauffeur")t.push(["driver","Mon espace chauffeur"]);
   else t.push(["trips","Trajets"],["mine","Mes réservations"],["tiak","⚡ Course immédiate"]);
+  if(me)t.push(["profile","👤 Profil"]);
   if(isStaff())t.push(["admin","Admin"]);
   if(prof&&prof.role==="patron")t.push(["owner","👑 Patron"]);
   return '<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
 }
 async function render(){
-  var h='<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+(me&&tab!=="home"?'<button class="lnk" data-act="mode" style="padding:0 0 10px">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>":"")+nav();
+  var h='<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"";note=null;
@@ -113,6 +114,7 @@ async function view(){
   if(tab==="home")return homeView();
   if(tab==="auth"&&!me)return authView();
   if(tab!=="trips"&&!me)return authView();
+  if(tab==="profile")return profView();
   if(tab==="trips")return tripsView();
   if(tab==="mine")return mineView();
   if(tab==="tiak")return tiakView();
@@ -182,13 +184,19 @@ function profileView(){
   var ph=drv.photo_url?'<img src="'+esc(drv.photo_url)+'" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--ac);margin:8px 0">':"";
   return '<div class="card"><h3 style="margin-top:0">👤 Mon profil</h3><div class="meta">Le client voit votre photo, votre moto, sa couleur et votre plaque.</div>'+ph+'<label>Photo de profil</label><input id="pphoto" type="file" accept="image/*"><label>Véhicule (modèle)</label><input id="pcar" value="'+esc(drv.car||"")+'" placeholder="Ex. Jakarta 125"><label>Couleur</label><input id="pcolor" value="'+esc(drv.color||"")+'" placeholder="Ex. Rouge"><label>Plaque d’immatriculation (matricule)</label><input id="pplate" value="'+esc(drv.plate||"")+'" placeholder="Ex. DK 1234 AB"><button class="btn" data-act="saveprof">Enregistrer</button></div>';
 }
-function resizeImg(file){
+function resizeImg(file,mx){
   return new Promise(function(res,rej){
     var img=new Image();
-    img.onload=function(){var sc=Math.min(1,512/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){b?res(b):rej(new Error("Image illisible"))},"image/jpeg",0.8)};
+    img.onload=function(){var sc=Math.min(1,(mx||512)/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){b?res(b):rej(new Error("Image illisible"))},"image/jpeg",0.8)};
     img.onerror=function(){rej(new Error("Image illisible"))};
     img.src=URL.createObjectURL(file);
   });
+}
+async function uploadDoc(f,name){
+  var b=await resizeImg(f,1600),path=me.id+"/"+name+".jpg";
+  var r=await db.storage.from("driver-docs").upload(path,b,{upsert:true,contentType:"image/jpeg"});
+  if(r.error)throw r.error;
+  return path;
 }
 async function uploadAvatar(f){
   var b=await resizeImg(f),path=me.id+"/avatar.jpg";
@@ -342,8 +350,6 @@ async function tiakView(){
        +'<button class="btn" data-act="next">Continuer</button></div>';
     }
   }
-  var old=R.filter(function(r){return r!==cur});
-  if(old.length)h+="<h3>Mes courses</h3>"+old.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b> <span class="tag">'+esc(r.status)+'</span><div class="meta">'+dt(r.created_at)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
 }
 async function tiakDriverView(){
@@ -375,13 +381,26 @@ async function tripsView(){
   var L=ok(await db.from("trips_open").select("*").order("depart_at")).filter(function(t){return t.free_seats>0&&(!q.f||t.from_city===q.f)&&(!q.t||t.to_city===q.t)});
   return '<div class="card"><div class="row"><div><label style="margin-top:0">Départ</label><select data-q="f">'+opts(q.f,1)+'</select></div><div><label style="margin-top:0">Arrivée</label><select data-q="t">'+opts(q.t,1)+"</select></div></div></div>"+(L.length?L.map(function(t){return card(t,'<button class="btn sm" data-act="pick" data-id="'+t.id+'">Réserver</button>')}).join(""):'<div class="empty">Aucun trajet pour le moment.</div>');
 }
+async function profView(){
+  var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(30));
+  var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée"};
+  var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>";
+  var rg="";
+  if(valid)rg='<button class="btn sec" style="margin-top:0" data-act="mode">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>";
+  else if(mode==="chauffeur")rg='<button class="btn sec" style="margin-top:0" data-act="mode">↩ Revenir en mode passager</button>';
+  else if(drv&&drv.status==="attente")rg='<div class="meta">⏳ Votre dossier chauffeur est en attente de validation.</div>';
+  else if(drv&&drv.status==="refuse")rg='<div class="meta">Votre demande chauffeur n’a pas été acceptée. Contactez l’équipe.</div>';
+  if(rg)h+='<h3>Réglages</h3><div class="card">'+rg+"</div>";
+  h+="<h3>Historique des courses</h3>"+(R.length?R.map(function(r){return '<div class="card"><b>'+(r.vehicle==="voiture"?"🚕 ":"🏍️ ")+esc(r.from_place)+" → "+esc(r.to_place)+'</b> <span class="tag">'+esc(stx[r.status]||r.status)+'</span><div class="meta">'+dt(r.created_at)+" · "+fm(r.price)+"</div></div>"}).join(""):'<div class="empty">Aucune course pour le moment.</div>');
+  return h;
+}
 async function mineView(){
   var B=ok(await db.from("my_bookings").select("*").order("created_at",{ascending:false}));
   return B.length?B.map(function(b){return '<div class="card"><b>'+esc(b.from_city)+" → "+esc(b.to_city)+'</b> <span class="tag">'+esc(b.status)+'</span><div class="meta">'+dt(b.depart_at)+" · "+b.seats+" place(s) · "+fm(b.amount)+'</div><div class="meta">Code : <b>'+esc(b.code)+"</b> · acompte "+fm(b.deposit)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>';
 }
 async function driverView(){
   if(me)drv=(await db.from("drivers").select("*").eq("id",me.id).maybeSingle()).data;
-  if(!drv)return '<div class="card"><h3 style="margin-top:0">Devenir chauffeur</h3><div class="meta">Votre dossier sera vérifié avant votre premier trajet.</div><label>Type de service</label><select id="kd"><option value="covoiturage"'+(kindPref==="covoiturage"?" selected":"")+'>Covoiturage (voiture, minibus, pick-up)</option><option value="tiak"'+(kindPref==="tiak"?" selected":"")+'>Tiak-Tiak (moto en ville)</option><option value="voiture"'+(kindPref==="voiture"?" selected":"")+'>Voiture à la demande (course immédiate en ville)</option></select><label>Véhicule</label><input id="car" placeholder="Minibus 7 places ou Moto"><button class="btn" data-act="regdrv">Envoyer ma demande</button></div>';
+  if(!drv)return '<div class="card"><h3 style="margin-top:0">Devenir chauffeur</h3><div class="meta">Votre dossier sera vérifié avant votre premier trajet.</div><label>Type de service</label><select id="kd"><option value="covoiturage"'+(kindPref==="covoiturage"?" selected":"")+'>Covoiturage (voiture, minibus, pick-up)</option><option value="tiak"'+(kindPref==="tiak"?" selected":"")+'>Tiak-Tiak (moto en ville)</option><option value="voiture"'+(kindPref==="voiture"?" selected":"")+'>Voiture à la demande (course immédiate en ville)</option></select><label>Véhicule</label><input id="car" placeholder="Minibus 7 places ou Moto"><h3>Vos documents</h3><div class="meta">Prenez une photo nette et lisible de chaque document. Seule l’équipe Trip Teranga les voit.</div><label>Pièce d’identité (CNI ou passeport)</label><input id="d_id" type="file" accept="image/*"><label>Assurance du véhicule</label><input id="d_as" type="file" accept="image/*"><label>Carte grise du véhicule</label><input id="d_cg" type="file" accept="image/*"><button class="btn" data-act="regdrv">Envoyer ma demande</button></div>';
   if(drv.status==="attente")return '<div class="card">⏳ Votre dossier est en attente de validation par l’équipe Trip Teranga.</div>'+profileView();
   if(drv.status==="refuse")return '<div class="card">Votre demande n’a pas été acceptée. Contactez l’équipe.</div>';
   var eff=drv.kind==="tiak"?dsub:(dsub==="profil"?"profil":"trips"),tb=[];
@@ -400,12 +419,15 @@ function bkBtns(b){
   return "";
 }
 async function adminView(){
-  var D=ok(await db.from("drivers").select("id,car,status,kind,vehicle,plate,color,photo_url,profiles(name,phone)").order("created_at",{ascending:false}));
+  var D=ok(await db.from("drivers").select("id,car,status,kind,vehicle,docs,plate,color,photo_url,profiles(name,phone)").order("created_at",{ascending:false}));
+  var dp=[];D.forEach(function(d){if(d.docs)Object.keys(d.docs).forEach(function(k){if(d.docs[k])dp.push(d.docs[k])})});
+  var su={};if(dp.length){var sr=await db.storage.from("driver-docs").createSignedUrls(dp,3600);(sr.data||[]).forEach(function(x){if(x.signedUrl)su[x.path]=x.signedUrl})}
+  function docLinks(d){var nm={identite:"🪪 Pièce d’identité",assurance:"🛡️ Assurance",carte_grise:"📄 Carte grise"};if(!d.docs)return '<div class="meta">⚠ Aucun document envoyé.</div>';return '<div class="meta">'+Object.keys(nm).map(function(k){var u=d.docs[k]&&su[d.docs[k]];return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+nm[k]+"</a>":nm[k]+" (manquant)"}).join(" · ")+"</div>"}
   var B=ok(await db.from("bookings").select("id,code,seats,amount,deposit,status,trips(from_city,to_city),profiles(name,phone)").order("created_at",{ascending:false}).limit(30));
   var T=ok(await db.from("trips").select("id,from_city,to_city,depart_at,suspended").order("depart_at",{ascending:false}).limit(30));
   var st={ok:"✔ validé",attente:"⏳ en attente",refuse:"✖ refusé"},own=prof.role==="patron";
   var fu='<h3>Retrouver un client</h3><div class="card"><label style="margin-top:0">Numéro ou nom</label><input id="sq"><button class="btn" data-act="findu">Chercher</button>'+(UF?UF.map(function(u){return '<div class="meta" style="margin-top:10px"><b>'+esc(u.name)+"</b> · "+esc(u.phone||"")+"<br>Mot secret : <b>"+esc(u.recovery_word||"(aucun)")+"</b><br>Inscrit le "+dt(u.created_at)+"</div>"}).join("")||'<div class="meta">Aucun résultat.</div>':"")+"</div>";
-  return fu+"<h3>Chauffeurs</h3>"+(D.length?D.map(function(d){var p=d.profiles||{};var btn=d.status==="attente"?'<div class="row"><button class="btn" data-act="vd" data-id="'+d.id+'">Valider</button><button class="btn sec" data-act="rd" data-id="'+d.id+'">Refuser</button></div>':(own&&d.status==="ok"?'<button class="btn sec" data-act="rd" data-id="'+d.id+'">Révoquer</button>':"");return '<div class="card">'+(d.photo_url?'<img src="'+esc(d.photo_url)+'" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;float:right">':"")+'<b>'+esc(p.name||"(sans nom)")+'</b> <span class="tag">'+st[d.status]+'</span><div class="meta">'+esc(p.phone||"")+" · "+esc(d.car)+(d.color?" · "+esc(d.color):"")+(d.plate?" · "+esc(d.plate):"")+" · "+(d.kind==="tiak"?(d.vehicle==="voiture"?"Voiture à la demande + covoiturage":"Tiak-Tiak + covoiturage"):"Covoiturage")+"</div>"+btn+"</div>"}).join(""):'<div class="empty">Aucun chauffeur inscrit.</div>')+"<h3>Trajets</h3>"+T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+'</div><button class="btn sec" data-act="susp" data-id="'+t.id+'" data-s="'+(t.suspended?1:0)+'">'+(t.suspended?"Réactiver":"Suspendre")+"</button></div>"}).join("")+"<h3>Réservations</h3>"+(B.length?B.map(function(b){var p=b.profiles||{},t=b.trips||{};return '<div class="card"><b>'+esc(p.name||"")+"</b> · "+esc(p.phone||"")+'<div class="meta">'+esc(t.from_city)+" → "+esc(t.to_city)+" · "+b.seats+" place(s) · "+fm(b.amount)+" · "+esc(b.status)+" · "+esc(b.code)+"</div>"+bkBtns(b)+"</div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
+  return fu+"<h3>Chauffeurs</h3>"+(D.length?D.map(function(d){var p=d.profiles||{};var btn=d.status==="attente"?'<div class="row"><button class="btn" data-act="vd" data-id="'+d.id+'">Valider</button><button class="btn sec" data-act="rd" data-id="'+d.id+'">Refuser</button></div>':(own&&d.status==="ok"?'<button class="btn sec" data-act="rd" data-id="'+d.id+'">Révoquer</button>':"");return '<div class="card">'+(d.photo_url?'<img src="'+esc(d.photo_url)+'" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;float:right">':"")+'<b>'+esc(p.name||"(sans nom)")+'</b> <span class="tag">'+st[d.status]+'</span><div class="meta">'+esc(p.phone||"")+" · "+esc(d.car)+(d.color?" · "+esc(d.color):"")+(d.plate?" · "+esc(d.plate):"")+" · "+(d.kind==="tiak"?(d.vehicle==="voiture"?"Voiture à la demande + covoiturage":"Tiak-Tiak + covoiturage"):"Covoiturage")+"</div>"+docLinks(d)+btn+"</div>"}).join(""):'<div class="empty">Aucun chauffeur inscrit.</div>')+"<h3>Trajets</h3>"+T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+'</div><button class="btn sec" data-act="susp" data-id="'+t.id+'" data-s="'+(t.suspended?1:0)+'">'+(t.suspended?"Réactiver":"Suspendre")+"</button></div>"}).join("")+"<h3>Réservations</h3>"+(B.length?B.map(function(b){var p=b.profiles||{},t=b.trips||{};return '<div class="card"><b>'+esc(p.name||"")+"</b> · "+esc(p.phone||"")+'<div class="meta">'+esc(t.from_city)+" → "+esc(t.to_city)+" · "+b.seats+" place(s) · "+fm(b.amount)+" · "+esc(b.status)+" · "+esc(b.code)+"</div>"+bkBtns(b)+"</div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
 }
 function sumP(a){
   return a.reduce(function(o,x){o.n+=x.tn+x.cn+(x.vn||0);o.tn+=x.tn;o.cn+=x.cn;o.vn+=(x.vn||0);o.ta+=Number(x.ta);o.ca+=Number(x.ca);o.va+=Number(x.va||0);o.vol+=Number(x.ta)+Number(x.ca)+Number(x.va||0);o.dep+=Number(x.cd);return o},{n:0,tn:0,cn:0,vn:0,ta:0,ca:0,va:0,vol:0,dep:0});
@@ -433,7 +455,7 @@ async function act(a,id,el){
   if(a==="signout"){if(avail)stopTrack();await db.auth.signOut();me=null;prof=null;drv=null;tab="home";modeSet=false;sel=null;done=null;return}
   if(a==="reset"){sel=null;done=null;return}
   if(a==="install"){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}return}
-  if(a==="mode"){if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
+  if(a==="mode"){if(mode!=="chauffeur"&&!(drv&&drv.status==="ok"))return;if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
   if(a==="home2"||a==="home3"){if(!me){tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
   if(a==="veh"){veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
@@ -471,7 +493,13 @@ async function act(a,id,el){
   if(a==="rfin"){ok(await db.rpc("finish_ride",{p_id:+id}));say("Course terminée.",1);return}
   if(a==="pick"){if(!me){tab="auth";say("Connectez-vous pour réserver.");return}sel=TC[id];return}
   if(a==="book"){var n=+v("np"),amt=sel.price*n,dep=Math.round(amt*0.3);var r2=ok(await db.from("bookings").insert({trip_id:sel.id,passenger_id:me.id,seats:n,amount:amt,deposit:dep}).select("code").single());done={code:r2.code,t:sel,n:n,amount:amt,dep:dep};sel=null;return}
-  if(a==="regdrv"){if(!v("car")){say("Indiquez votre véhicule.");return}ok(await db.from("drivers").insert({id:me.id,car:v("car"),kind:(v("kd")==="tiak"||v("kd")==="voiture")?"tiak":"covoiturage",vehicle:v("kd")==="voiture"?"voiture":"moto"}));return load()}
+  if(a==="regdrv"){if(!v("car")){say("Indiquez votre véhicule.");return}
+    var fi=document.getElementById("d_id"),fa=document.getElementById("d_as"),fg=document.getElementById("d_cg");
+    if(!(fi&&fi.files&&fi.files[0])||!(fa&&fa.files&&fa.files[0])||!(fg&&fg.files&&fg.files[0])){say("Ajoutez les 3 documents : pièce d’identité, assurance et carte grise.");return}
+    var dI=await uploadDoc(fi.files[0],"identite"),dA=await uploadDoc(fa.files[0],"assurance"),dG=await uploadDoc(fg.files[0],"carte_grise");
+    ok(await db.from("drivers").insert({id:me.id,car:v("car"),kind:(v("kd")==="tiak"||v("kd")==="voiture")?"tiak":"covoiturage",vehicle:v("kd")==="voiture"?"voiture":"moto"}));
+    ok(await db.rpc("save_driver_docs",{p_docs:{identite:dI,assurance:dA,carte_grise:dG}}));
+    say("Demande envoyée avec vos documents. L’équipe va la vérifier.",1);return load()}
   if(a==="publish"){
     var rows=[{driver_id:me.id,from_city:v("df"),to_city:v("dto"),depart_at:new Date(v("dd")).toISOString(),seats:+v("ds"),price:+v("dp")}];
     if(document.getElementById("dr").checked)rows.push({driver_id:me.id,from_city:v("dto"),to_city:v("df"),depart_at:new Date(v("rd")).toISOString(),seats:+v("ds"),price:+v("rp"),is_return:true});
