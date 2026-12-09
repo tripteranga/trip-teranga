@@ -70,9 +70,15 @@ body.wel{max-width:none;padding:0;background:#135230}
 .mkme{width:18px;height:18px;border-radius:50%;background:#2a7de1;border:3px solid #fff;box-shadow:0 0 0 0 rgba(42,125,225,.6);animation:pls 1.8s infinite}
 @keyframes pls{0%{box-shadow:0 0 0 0 rgba(42,125,225,.55)}100%{box-shadow:0 0 0 18px rgba(42,125,225,0)}}
 .mkd{width:30px;height:30px;background:#1d2a1f;border:3px solid #fff;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
+.leaflet-tooltip.bub{background:#111;color:#fff;border:0;border-radius:18px;padding:10px 14px;font-size:14px;font-weight:600;white-space:normal;width:210px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.leaflet-tooltip-top.bub:before{border-top-color:#111}
+.leaflet-container{background:#eef0f6}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -201,7 +207,7 @@ async function setDest(lat,lng){
 }
 function initOrder(m){
   live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk("me")}).addTo(m);
-  live.mlayer=L.layerGroup().addTo(m);
+  live.mlayer=L.layerGroup().addTo(m);bubble();
   m.on("click",function(e){if(ostep!=="addr")return;setDest(e.latlng.lat,e.latlng.lng)});
   if(LD.dest)setDest(LD.dest.lat,LD.dest.lng);
   fetchMotos();
@@ -249,7 +255,7 @@ function etaText(){
   return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.mode=mode;LD.route=null;LD.status=r.status;LD.veh=r.vehicle||"moto";
+  LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
@@ -263,6 +269,39 @@ function mk(k,small){
   else svg='<svg width="'+Math.round(26*sc)+'" height="'+Math.round(52*sc)+'" viewBox="0 0 26 52"><ellipse cx="13" cy="27" rx="11" ry="24" fill="rgba(0,0,0,.2)"/><rect x="9.5" y="2" width="7" height="13" rx="3.5" fill="#222"/><rect x="9.5" y="37" width="7" height="13" rx="3.5" fill="#222"/><rect x="2" y="13" width="22" height="4" rx="2" fill="#222"/><ellipse cx="13" cy="26" rx="7" ry="14" fill="'+col+'" stroke="#fff" stroke-width="2"/><circle cx="13" cy="24" r="5.5" fill="#f2b705" stroke="#fff" stroke-width="1.5"/><circle cx="13" cy="9" r="2" fill="#ffd54a"/></svg>';
   var w=Math.round((k==="car"?30:26)*sc),h=Math.round(52*sc);
   return L.divIcon({html:'<div class="mkr" style="width:'+w+'px;height:'+h+'px;transform:rotate('+rot+'deg)">'+svg+"</div>",className:"mk",iconSize:[w,h],iconAnchor:[w/2,h/2]});
+}
+function tune(st){
+  try{
+    st.layers.forEach(function(l){
+      var id=l.id||"",t=l.type,pt=l.paint=l.paint||{};
+      if(t==="background")pt["background-color"]="#eef0f6";
+      else if(t==="fill"){
+        if(/water/.test(id))pt["fill-color"]="#b8d4f4";
+        else if(/park|wood|forest|grass|green|nature|cemetery|pitch|golf/.test(id))pt["fill-color"]="#cfe7cf";
+        else if(/building/.test(id))pt["fill-color"]="#e4e7f1";
+        else if(/landuse|landcover/.test(id))pt["fill-color"]="#e8ebf3";
+      }else if(t==="line"){
+        if(/water/.test(id))pt["line-color"]="#b8d4f4";
+        else if(/motorway|trunk|primary/.test(id)&&!/casing/.test(id))pt["line-color"]="#8f9bd1";
+        else if(/casing/.test(id))pt["line-color"]="#d9dcec";
+        else if(/road|street|minor|service|secondary|tertiary|path|link/.test(id))pt["line-color"]="#ffffff";
+        else if(/rail|transit/.test(id))pt["line-color"]="#cfd3e6";
+      }else if(t==="symbol"){
+        pt["text-color"]="#56618c";pt["text-halo-color"]="#eef0f6";pt["text-halo-width"]=1.6;
+      }
+    });
+  }catch(e){}
+  return st;
+}
+function baseMap(m){
+  var done=false;
+  function raster(){if(done||live.map!==m)return;done=true;L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap © CARTO"}).addTo(m)}
+  if(!(window.maplibregl&&L.maplibreGL)){raster();return}
+  fetch("https://tiles.openfreemap.org/styles/positron").then(function(r){return r.json()}).then(function(st){
+    if(live.map!==m)return;
+    done=true;
+    L.maplibreGL({style:tune(st),attribution:"© OpenFreeMap © OpenMapTiles © OpenStreetMap"}).addTo(m);
+  }).catch(raster);
 }
 function bear(a,b){var t=Math.PI/180,y=Math.sin((b.lng-a.lng)*t)*Math.cos(b.lat*t),x=Math.cos(a.lat*t)*Math.sin(b.lat*t)-Math.sin(a.lat*t)*Math.cos(b.lat*t)*Math.cos((b.lng-a.lng)*t);return (Math.atan2(y,x)/t+360)%360}
 function setRoute(pts,dashed){
@@ -280,6 +319,11 @@ function moveMarker(m,lat,lng){
   function st(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/dur);k=k*(2-k);m.setLatLng([a.lat+(lat-a.lat)*k,a.lng+(lng-a.lng)*k]);if(k<1)m._anim=requestAnimationFrame(st)}
   m._anim=requestAnimationFrame(st);
 }
+function bubble(){
+  if(!live.cm)return;
+  var nm=LD.mode==="order"?(tf.from&&tf.mode==="text"?tf.from:"Ma position"):(LD.fromName||"Position du client");
+  live.cm.bindTooltip("Lieu de prise en charge : "+nm,{permanent:true,direction:"top",className:"bub",offset:[0,-10]});
+}
 function recenter(){
   if(!live.map)return;
   var pts=[];if(LD.c)pts.push([LD.c.lat,LD.c.lng]);if(LD.d)pts.push([LD.d.lat,LD.d.lng]);if(LD.dest)pts.push([LD.dest.lat,LD.dest.lng]);
@@ -293,10 +337,10 @@ function initMap(){
   var el=document.getElementById("map");
   if(!el||!window.L)return;
   var ctr=LD.c||LD.d,m=L.map(el).setView([ctr.lat,ctr.lng],15);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap © CARTO"}).addTo(m);
-  live.map=m;
+  live.map=m;baseMap(m);
   if(LD.mode==="order"){initOrder(m);return}
   if(LD.c)live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk("me")}).addTo(m);
+  bubble();
   if(LD.d)live.dm=L.marker([LD.d.lat,LD.d.lng],{icon:mk(LD.veh==="voiture"?"car":"moto",0,LD.c?bear(LD.d,LD.c):0)}).addTo(m);
   fitMap();
   routeUpdate(true).then(function(){var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>"});
