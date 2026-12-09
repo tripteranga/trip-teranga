@@ -420,8 +420,9 @@ function homeView(){
   return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home2"><b>⚡ Course immédiate</b><div class="meta">🏍️ Tiak-Tiak ou 🚕 voiture, tout de suite. Vous entrez votre adresse, puis vous choisissez.</div></button><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button>'+installCard();
 }
 function authView(){
+  if(authMode==="forgot")return '<div class="card"><h3 style="margin-top:0">Mot de passe oublié</h3><div class="meta">Entrez votre numéro, le mot secret choisi à l’inscription, puis un nouveau mot de passe.</div><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Votre mot secret de récupération</label><input id="mot" autocomplete="off"><label>Nouveau mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="new-password"><button class="btn" data-act="doreset">Changer mon mot de passe</button><div class="meta" style="margin-top:14px;text-align:center"><button class="lnk a" data-act="gosignin">Retour à la connexion</button></div><div class="meta" style="margin-top:8px">Vous ne vous souvenez plus du mot secret ? Contactez l’équipe Trip Teranga.</div></div>';
   if(authMode==="up")return '<div class="card"><h3 style="margin-top:0">Créer un compte</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="new-password"><label>Vous êtes</label><select id="rl"><option value="passager">Passager</option><option value="chauffeur">Chauffeur (voiture, minibus, pick-up)</option><option value="tiak">Motard Tiak-Tiak</option><option value="voiture">Chauffeur voiture (course immédiate)</option></select><label>Votre nom</label><input id="nm" autocomplete="name"><label>Mot secret de récupération (à retenir, pour retrouver votre compte)</label><input id="mot"><button class="btn" data-act="signup">Créer mon compte</button><div class="meta" style="margin-top:14px;text-align:center">Déjà inscrit ? <button class="lnk a" data-act="gosignin">Se connecter</button></div></div>';
-  return '<div class="card"><h3 style="margin-top:0">Connexion</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" data-act="signin">Se connecter</button><div class="meta" style="margin-top:14px;text-align:center">Pas encore de compte ? <button class="lnk a" data-act="gosignup">Créer un compte</button></div><div class="meta" style="margin-top:12px">Mot de passe oublié ? Contactez l’équipe Trip Teranga : elle vous posera des questions secrètes pour vérifier que c’est bien vous.</div></div>';
+  return '<div class="card"><h3 style="margin-top:0">Connexion</h3><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Mot de passe</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" data-act="signin">Se connecter</button><div class="meta" style="margin-top:14px;text-align:center">Pas encore de compte ? <button class="lnk a" data-act="gosignup">Créer un compte</button></div><div class="meta" style="margin-top:6px;text-align:center"><button class="lnk a" data-act="goforgot">Mot de passe oublié ?</button></div></div>';
 }
 function card(t,act){
   TC[t.id]=t;
@@ -517,6 +518,13 @@ async function act(a,id,el){
   if(a==="herodown"){authMode="in";tab="auth";return}
   if(a==="gosignup"){authMode="up";return}
   if(a==="gosignin"){authMode="in";return}
+  if(a==="goforgot"){authMode="forgot";return}
+  if(a==="doreset"){
+    var pi2=phoneInfo(),pw2=v("pw");
+    if(!v("mot")){say("Entrez votre mot secret de récupération.");return}
+    if(pw2.length<6){say("Le nouveau mot de passe doit avoir au moins 6 caractères.");return}
+    ok(await db.rpc("reset_password",{p_email:pi2.email,p_word:v("mot"),p_new:pw2}));
+    authMode="in";say("Mot de passe changé. Connectez-vous avec le nouveau.",1);return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
   if(a==="home2"||a==="home3"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
   if(a==="veh"){veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
