@@ -20,6 +20,12 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-app
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px}
 h1{font-size:21px;margin:0}h3{margin:14px 0 8px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+.bnav{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none;z-index:60}
+.bnav .bn{pointer-events:auto;display:flex;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.bnav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 20px;border-radius:999px;font:inherit;font-size:12px;font-weight:700;min-width:88px;cursor:pointer}
+.bnav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bnav button.on{background:rgba(31,122,63,.13);color:var(--ac)}
+body.hasnav{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
 .tabs button{flex:0 0 auto;border:0;background:none;color:var(--mut);padding:9px 12px;border-radius:9px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap}
 .tabs button.on{background:var(--ac);color:#fff}
@@ -83,6 +89,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 </head>
 <body>
 <div id="app"><p class="empty">Chargement…</p></div>
+<nav id="bnav" class="bnav"></nav>
 <script>
 var SB_URL="https://hgtmowslmfhtttpzxmpi.supabase.co";
 var SB_KEY="sb_publishable_NgYD1gNv9m_NBtYWve91jA_R2Dp05Tn";
@@ -127,23 +134,26 @@ async function load(){
   return render();
 }
 function nav(){
-  if(tab==="home"||(!me&&tab==="auth"))return "";
-  var t=[];
-  if(!me)t.push(["trips","Trajets"]);
-  else if(mode==="chauffeur")t.push(["driver","Mon espace chauffeur"]);
-  else t.push(["trips","Trajets"],["mine","Mes réservations"],["tiak","⚡ Course immédiate"]);
-  if(me)t.push(["profile","👤 Profil"]);
-  if(isStaff())t.push(["admin","Admin"]);
-  if(prof&&prof.role==="patron")t.push(["owner","👑 Patron"]);
+  if(tab!=="trips"&&tab!=="mine")return "";
+  var t=[["trips","Trajets"]];
+  if(me)t.push(["mine","Mes réservations"]);
   return '<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
+}
+function bnavHtml(){
+  var g=tab==="home"?"home":(tab==="profile"||tab==="admin"||tab==="owner")?"profile":"services";
+  var it=[["home","Accueil",'<svg viewBox="0 0 24 24"><path d="M3 11l9-7.5L21 11"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>'],
+    ["services","Services",'<svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="19" r="1.2"/><circle cx="12" cy="19" r="1.2"/><circle cx="19" cy="19" r="1.2"/></svg>'],
+    ["profile","Profil",'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>']];
+  return '<div class="bn">'+it.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(g===x[0]?"on":"")+'" aria-label="'+x[1]+'">'+x[2]+"<span>"+x[1]+"</span></button>"}).join("")+"</div>";
 }
 async function render(){
   var wel=!me&&tab==="home";document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'<button class="lnk a" data-act="signout">Déconnexion</button>':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"";note=null;
   app.innerHTML=h+n+body;
+  var shownav=!!me&&tab!=="auth";document.body.classList.toggle("hasnav",shownav);var bn=document.getElementById("bnav");if(bn)bn.innerHTML=shownav?bnavHtml():"";
   initMap();
   initPlacesMap();
 }
@@ -151,6 +161,7 @@ async function view(){
   if(tab==="home")return homeView();
   if(tab==="auth"&&!me)return authView();
   if(tab!=="trips"&&!me)return authView();
+  if(tab==="services")return servicesView();
   if(tab==="profile")return profView();
   if(tab==="trips")return tripsView();
   if(tab==="mine")return mineView();
@@ -293,8 +304,13 @@ function tune(st){
   }catch(e){}
   return st;
 }
+var MBX_TOKEN="",MB_STYLE="mapbox/light-v11";
 function baseMap(m){
   var done=false;
+  if(MBX_TOKEN){
+    L.tileLayer("https://api.mapbox.com/styles/v1/"+MB_STYLE+"/tiles/{z}/{x}/{y}?access_token="+MBX_TOKEN,{tileSize:512,zoomOffset:-1,maxZoom:20,attribution:"© Mapbox © OpenStreetMap"}).addTo(m);
+    return;
+  }
   function raster(){if(done||live.map!==m)return;done=true;L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap © CARTO"}).addTo(m)}
   if(!(window.maplibregl&&L.maplibreGL)){raster();return}
   fetch("https://tiles.openfreemap.org/styles/positron").then(function(r){return r.json()}).then(function(st){
@@ -499,7 +515,24 @@ function heroView(){
 }
 function homeView(){
   if(!me)return heroView();
-  return '<div class="card"><h3 style="margin:0 0 4px">Bienvenue !</h3><div class="meta">Comment souhaitez-vous vous déplacer ?</div></div><button class="opt" data-act="home2"><b>⚡ Course immédiate</b><div class="meta">🏍️ Tiak-Tiak ou 🚕 voiture, tout de suite. Vous entrez votre adresse, puis vous choisissez.</div></button><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button>'+installCard();
+  var fn=prof&&prof.name?String(prof.name).split(" ")[0]:"";
+  var h='<div class="card"><h3 style="margin:0 0 4px">Bienvenue'+(fn?", "+esc(fn):"")+' !</h3><div class="meta">'+(mode==="chauffeur"?"Prêt à prendre la route ?":"Comment souhaitez-vous vous déplacer ?")+"</div></div>";
+  if(mode==="chauffeur")h+='<button class="opt" data-tab="driver"><b>🚖 Mon espace chauffeur</b><div class="meta">Vos courses, vos trajets et votre disponibilité.</div></button>';
+  else h+='<button class="opt" data-act="home2"><b>⚡ Course immédiate</b><div class="meta">🏍️ Tiak-Tiak ou 🚕 voiture, tout de suite. Vous entrez votre adresse, puis vous choisissez.</div></button><button class="opt" data-act="home1"><b>🚗 Covoiturage</b><div class="meta">Voyagez entre Dakar, Tambacounda, Kédougou et les villages.</div></button>';
+  return h+installCard();
+}
+function servicesView(){
+  var h='<h3 style="margin-top:4px">Services</h3>';
+  if(mode==="chauffeur"){
+    h+='<button class="opt" data-tab="driver"><b>🚖 Mon espace chauffeur</b><div class="meta">Vos courses, vos trajets et votre disponibilité.</div></button>';
+    if(drv&&drv.status==="ok")h+='<div class="meta">Pour voyager comme passager, passez en mode passager dans l’onglet Profil.</div>';
+    return h;
+  }
+  h+='<button class="opt" data-act="home2"><b>⚡ Course immédiate</b><div class="meta">🏍️ Tiak-Tiak ou 🚕 voiture, tout de suite.</div></button>';
+  h+='<button class="opt" data-tab="trips"><b>🚗 Covoiturage</b><div class="meta">Trajets entre les villes, avec retour.</div></button>';
+  h+='<button class="opt" data-tab="mine"><b>🎫 Mes réservations</b><div class="meta">Vos places réservées et leur code.</div></button>';
+  if(drv&&drv.status==="ok")h+='<div class="meta">Pour conduire, passez en mode chauffeur dans l’onglet Profil.</div>';
+  return h;
 }
 function authView(){
   if(authMode==="forgot")return '<div class="card"><h3 style="margin-top:0">Mot de passe oublié</h3><div class="meta">Entrez votre numéro, le mot secret choisi à l’inscription, puis un nouveau mot de passe.</div><label>Numéro de téléphone</label><input id="tel" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="tel"><label>Votre mot secret de récupération</label><input id="mot" autocomplete="off"><label>Nouveau mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="new-password"><button class="btn" data-act="doreset">Changer mon mot de passe</button><div class="meta" style="margin-top:14px;text-align:center"><button class="lnk a" data-act="gosignin">Retour à la connexion</button></div><div class="meta" style="margin-top:8px">Vous ne vous souvenez plus du mot secret ? Contactez l’équipe Trip Teranga.</div></div>';
@@ -523,14 +556,22 @@ async function tripsView(){
 async function profView(){
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(30));
   var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée"};
-  var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>";
+  var role=prof&&prof.role==="patron"?"Patron":prof&&prof.role==="employe"?"Employé":"";
+  var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+(role?' <span class="tag">'+role+"</span>":"")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>";
   var rg="";
   if(valid)rg='<button class="btn sec" style="margin-top:0" data-act="mode">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>";
   else if(mode==="chauffeur")rg='<button class="btn sec" style="margin-top:0" data-act="mode">↩ Revenir en mode passager</button>';
   else if(drv&&drv.status==="attente")rg='<div class="meta">⏳ Votre dossier chauffeur est en attente de validation.</div>';
   else if(drv&&drv.status==="refuse")rg='<div class="meta">Votre demande chauffeur n’a pas été acceptée. Contactez l’équipe.</div>';
-  if(rg)h+='<h3>Réglages</h3><div class="card">'+rg+"</div>";
+  if(rg)h+='<h3>Mode</h3><div class="card">'+rg+"</div>";
+  if(isStaff()){
+    h+="<h3>Gestion</h3>";
+    h+='<button class="opt" data-tab="admin"><b>🛠 Administration</b><div class="meta">Valider les chauffeurs, suspendre des trajets, retrouver un client.</div></button>';
+    if(prof&&prof.role==="patron")h+='<button class="opt" data-tab="owner"><b>👑 Espace patron</b><div class="meta">Chiffres, commission, prix, villes, lieux et journal.</div></button>';
+  }
+  h+='<h3>Paramètres</h3><div class="card"><b>🔐 Changer mon mot de passe</b><label>Nouveau mot de passe (6 caractères minimum)</label><input id="npw" type="password" autocomplete="new-password"><label>Confirmer le mot de passe</label><input id="npw2" type="password" autocomplete="new-password"><button class="btn" data-act="chpw">Enregistrer le mot de passe</button></div>';
   h+="<h3>Historique des courses</h3>"+(R.length?R.map(function(r){return '<div class="card"><b>'+(r.vehicle==="voiture"?"🚕 ":"🏍️ ")+esc(r.from_place)+" → "+esc(r.to_place)+'</b> <span class="tag">'+esc(stx[r.status]||r.status)+'</span><div class="meta">'+dt(r.created_at)+" · "+fm(r.price)+"</div></div>"}).join(""):'<div class="empty">Aucune course pour le moment.</div>');
+  h+='<button class="btn sec" data-act="signout" style="margin-top:18px">Se déconnecter</button>';
   return h;
 }
 async function mineView(){
@@ -607,6 +648,13 @@ async function act(a,id,el){
     if(pw2.length<6){say("Le nouveau mot de passe doit avoir au moins 6 caractères.");return}
     ok(await db.rpc("reset_password",{p_email:pi2.email,p_word:v("mot"),p_new:pw2}));
     authMode="in";say("Mot de passe changé. Connectez-vous avec le nouveau.",1);return}
+  if(a==="chpw"){
+    var n1=v("npw"),n2=v("npw2");
+    if(n1.length<6){say("Le mot de passe doit avoir au moins 6 caractères.");return}
+    if(n1!==n2){say("Les deux mots de passe ne sont pas identiques.");return}
+    var cr=await db.auth.updateUser({password:n1});
+    if(cr.error){var cm=cr.error.message||"";say(/different from the old/i.test(cm)?"Choisissez un mot de passe différent de l’ancien.":cm);return}
+    say("Mot de passe changé.",1);return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
   if(a==="home2"||a==="home3"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
   if(a==="veh"){veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
