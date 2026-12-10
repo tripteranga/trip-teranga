@@ -28,6 +28,10 @@ h1{font-size:21px;margin:0}h3{margin:14px 0 8px}
 .map.home{height:56vh;min-height:340px;margin:8px 0}
 .hsearch{position:absolute;left:10px;right:10px;top:18px;z-index:500;width:calc(100% - 20px);background:#fff;color:#1d2a1f;border:0;border-radius:14px;padding:15px 16px;font:inherit;font-weight:700;font-size:16px;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .hist{margin:14px 0 6px}.hist summary{cursor:pointer;font-weight:700;font-size:18px;padding:10px 0;list-style:none}.hist summary::-webkit-details-marker{display:none}.hist summary:after{content:"▾";float:right;color:var(--mut)}.hist[open] summary:after{content:"▴"}
+.navfab{position:absolute;left:12px;bottom:22px;z-index:500;width:54px;height:54px;border-radius:50%;background:#1f7a3f;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.navfab svg,.btn.go svg{width:22px;height:22px;fill:#fff}
+a.btn.go{display:flex;align-items:center;justify-content:center;gap:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.chip{border:1px solid var(--bd);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;color:var(--tx);text-decoration:none;background:var(--card)}.chip.on{border-color:var(--ac);color:var(--ac)}
 body.hasnav{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
 .tabs button{flex:0 0 auto;border:0;background:none;color:var(--mut);padding:9px 12px;border-radius:9px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap}
@@ -274,7 +278,7 @@ function mapHtml(mode,r){
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
-  return '<div class="mapw"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>';
+  return '<div class="mapw"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button>'+(mode==="driver"&&LD.c?'<a class="navfab" data-app="'+mapsPref()+'" href="'+navUrl(mapsPref(),LD.c.lat,LD.c.lng)+'" target="_blank" rel="noopener" aria-label="Ouvrir dans '+MAPN[mapsPref()]+'">'+ARROW+"</a>":"")+'</div>';
 }
 function mk(k,small){
   if(k==="me")return L.divIcon({html:'<div class="mkme"></div>',className:"mk",iconSize:[18,18],iconAnchor:[9,9]});
@@ -408,6 +412,40 @@ async function refreshLive(){
   await routeUpdate(false);
   var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>";
 }
+function parseLoc(t){
+  t=String(t||"").trim();if(!t)return null;
+  if(/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google/i.test(t))return {short:true};
+  if(/^-?\d{1,2},\d{3,}\s+-?\d{1,3},\d{3,}$/.test(t))t=t.replace(/(\d),(\d{3,})/g,"$1.$2");
+  var m=t.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/)||t.match(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/);
+  if(!m)return null;
+  var a=parseFloat(m[1]),b=parseFloat(m[2]);
+  if(!(Math.abs(a)<=90&&Math.abs(b)<=180))return null;
+  return {lat:a,lng:b};
+}
+function fmtLoc(l){return l.lat.toFixed(5)+", "+l.lng.toFixed(5)}
+async function applyPasted(k,pl){
+  if(k==="to"){tf.to="Position partagée";tf.dsrc="pick";await setDest(pl.lat,pl.lng)}
+  else{tf.from="Position partagée";tf.flat=pl.lat;tf.flng=pl.lng}
+  SUG[k]=[];
+}
+function mapsPref(){var p="google";try{p=localStorage.getItem("tt_maps")||"google"}catch(e){}return /^(google|apple|waze)$/.test(p)?p:"google"}
+var MAPN={google:"Google Maps",apple:"Plans",waze:"Waze"};
+var ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>';
+function navUrl(app,lat,lng){
+  if(app==="apple")return "https://maps.apple.com/?daddr="+lat+","+lng+"&amp;dirflg=d";
+  if(app==="waze")return "https://waze.com/ul?ll="+lat+","+lng+"&amp;navigate=yes";
+  return "https://www.google.com/maps/dir/?api=1&amp;destination="+lat+","+lng+"&amp;travelmode=driving";
+}
+function searchApp(t){
+  var q=encodeURIComponent(t||""),p=mapsPref();
+  if(p==="apple")return "https://maps.apple.com/?q="+q;
+  if(p==="waze")return "https://waze.com/ul?q="+q+"&amp;navigate=yes";
+  return searchUrl(t);
+}
+function goBtns(lat,lng,lab){
+  var cur=mapsPref();
+  return '<a class="btn go" data-app="'+cur+'" href="'+navUrl(cur,lat,lng)+'" target="_blank" rel="noopener">'+ARROW+" "+esc(lab)+" · "+MAPN[cur]+'</a><div class="meta" style="margin:8px 0 0">Ouvrir avec :</div><div class="chips">'+["google","apple","waze"].map(function(a){return '<a class="chip'+(a===cur?" on":"")+'" data-app="'+a+'" href="'+navUrl(a,lat,lng)+'" target="_blank" rel="noopener">'+MAPN[a]+"</a>"}).join("")+"</div>";
+}
 function searchUrl(t){
   var q=encodeURIComponent(t||"");
   return pos?"https://www.google.com/maps/search/"+q+"/@"+pos.lat+","+pos.lng+",14z":"https://www.google.com/maps/search/?api=1&amp;query="+q;
@@ -418,16 +456,15 @@ function driverStatusLine(r){
 function driverActions(r){
   if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
-  var dn=r.to_lat!=null?'<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+r.to_lat+','+r.to_lng+'&amp;travelmode=driving" target="_blank" rel="noopener">🧭 Destination avec Google Maps</a><a class="btn sec" href="https://maps.apple.com/?daddr='+r.to_lat+','+r.to_lng+'&amp;dirflg=d" target="_blank" rel="noopener">🧭 Destination avec Plans (Apple)</a>':'<a class="btn" href="'+searchUrl(r.to_place)+'" target="_blank" rel="noopener">🧭 Chercher la destination</a>';
+  var dn=r.to_lat!=null?goBtns(r.to_lat,r.to_lng,"Vers la destination"):"";
   return dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
 }
 function navBtns(r){
   if(!("client_lat" in r))return '<div class="er">⚠ La base de données n’est pas à jour (script « suivi »).</div>';
   if(r.client_lat==null){
-    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn sec" href="'+searchUrl(r.from_place)+'" target="_blank" rel="noopener">🔎 Chercher « '+esc(r.from_place)+' » dans Google Maps</a>';
+    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn go" data-app="'+mapsPref()+'" href="'+searchApp(r.from_place)+'" target="_blank" rel="noopener">'+ARROW+" Chercher « "+esc(r.from_place)+" » · "+MAPN[mapsPref()]+"</a>";
   }
-  var q=r.client_lat+","+r.client_lng;
-  return '<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+q+'&amp;travelmode=driving" target="_blank" rel="noopener">🧭 Y aller avec Google Maps</a><a class="btn sec" href="https://maps.apple.com/?daddr='+q+'&amp;dirflg=d" target="_blank" rel="noopener">🧭 Y aller avec Plans (Apple)</a>';
+  return goBtns(r.client_lat,r.client_lng,"Vers le client");
 }
 var avail=false,watchId=null,pos=null,sendT=null,lastPush=0,locMsg="📡 En attente de la position…";
 async function pushLoc(){
@@ -456,6 +493,11 @@ async function suggest(k){
   if(!el||!box)return;
   var q=el.value.trim();
   if(q.length<2){box.style.display="none";box.innerHTML="";return}
+  var pl=parseLoc(q);
+  if(pl){
+    box.innerHTML=pl.short?'<div class="meta" style="padding:10px 12px">Ce lien raccourci ne peut pas être lu. Ouvrez-le dans Maps, puis copiez l’adresse complète du lien ou les coordonnées.</div>':'<button class="sg" data-act="pickpaste" data-id="'+k+'"><b>📍 Position collée</b><div class="meta">'+fmtLoc(pl)+" · touchez pour utiliser ce point</div></button>";
+    box.style.display="block";return;
+  }
   try{
     var R=ok(await db.rpc("search_places",{q:q,p_lat:tf.lat==null?null:tf.lat,p_lng:tf.lat==null?null:tf.lng}));
     if(el.value.trim()!==q)return;
@@ -499,8 +541,8 @@ async function tiakView(){
       h+=mp+'<div class="card"><div class="meta" style="margin:0 0 6px"><b>'+esc(gm?"Ma position":tf.from)+" → "+esc(tf.to||"Point choisi sur la carte")+'</b></div><div id="oinfo">'+orderInfo()+'</div><div class="meta" style="margin-top:10px">Prix fixe, payé en espèces au conducteur.</div><button class="btn" data-act="ask">Sélectionner '+(veh==="voiture"?"Voiture":"Tiak-Tiak")+'</button><button class="btn sec" data-act="back">✏️ Modifier l’adresse</button></div>';
     }else{
       h+=mp+'<div class="card"><h3 style="margin-top:0">Où allez-vous ?</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
-       +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : le conducteur viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px" autocomplete="off"><div class="sug" id="sug_from" style="display:none"></div><div class="meta">Indiquez un lieu connu : le conducteur vous appellera si besoin.</div>')
-       +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Tapez un lieu (marché, gare routière…)" autocomplete="off"><div class="sug" id="sug_to" style="display:none"></div>'
+       +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : le conducteur viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px" autocomplete="off"><div class="sug" id="sug_from" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="from" style="margin-top:6px">📋 Coller une position ou un lien Maps</button><div class="meta">Indiquez un lieu connu : le conducteur vous appellera si besoin.</div>')
+       +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Tapez un lieu, ou collez une position" autocomplete="off"><div class="sug" id="sug_to" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="to" style="margin-top:6px">📋 Coller une position ou un lien Maps</button>'
        +(LD.c?'<div class="meta" id="dmsg">'+(tf.dlat!=null?"✔ Destination choisie sur la carte.":"Touchez la carte pour choisir votre destination.")+"</div>":"")
        +'<button class="btn" data-act="next">Continuer</button></div>';
     }
@@ -692,6 +734,20 @@ async function act(a,id,el){
     if(k2==="to"){tf.to=pk.name;tf.dsrc="pick";await setDest(pk.lat,pk.lng)}
     else{tf.from=pk.name;tf.flat=pk.lat;tf.flng=pk.lng}
     SUG[k2]=[];return}
+  if(a==="pickpaste"){
+    var el0=document.getElementById(id==="to"?"tt":"tf"),pl0=parseLoc(el0?el0.value:"");
+    if(!pl0||pl0.short){say("Position non reconnue.");return}
+    await applyPasted(id,pl0);return}
+  if(a==="pastebtn"){
+    var tx="";
+    try{tx=await navigator.clipboard.readText()}catch(e){say("Impossible de lire le presse-papiers. Collez dans le champ avec un appui long, puis Coller.");return}
+    tx=String(tx||"").trim();
+    if(!tx){say("Le presse-papiers est vide.");return}
+    var pl1=parseLoc(tx);
+    if(pl1&&pl1.short){say("Ce lien raccourci ne peut pas être lu. Ouvrez-le dans Maps, puis copiez l’adresse complète du lien ou les coordonnées.");return}
+    if(pl1){await applyPasted(id,pl1);say("Position collée : "+fmtLoc(pl1),1);return}
+    if(id==="to")tf.to=tx.slice(0,120);else tf.from=tx.slice(0,120);
+    return}
   if(a==="pmypos"){
     PL.name=v("pname");PL.area=v("parea");
     var gp2=await new Promise(function(res,rej){if(!navigator.geolocation)return rej(new Error("La position n’est pas disponible."));navigator.geolocation.getCurrentPosition(res,function(){rej(new Error("Localisation refusée."))},{enableHighAccuracy:true,timeout:15000})});
@@ -707,6 +763,8 @@ async function act(a,id,el){
     var gm3=tf.mode!=="text";
     if(document.getElementById("tt"))tf.to=v("tt");
     if(!gm3&&document.getElementById("tf"))tf.from=v("tf");
+    if(tf.dlat==null){var pn1=parseLoc(tf.to);if(pn1&&!pn1.short)await applyPasted("to",pn1)}
+    if(!gm3&&tf.flat==null){var pn2=parseLoc(tf.from);if(pn2&&!pn2.short)await applyPasted("from",pn2)}
     if((tf.to||"").length<2&&tf.dlat==null){say("Indiquez votre destination, ou touchez la carte pour la choisir.");return}
     if(gm3&&!tf.lat){say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
     if(!gm3&&(tf.from||"").length<2){say("Indiquez votre lieu de départ.");return}
@@ -757,6 +815,7 @@ async function act(a,id,el){
 }
 document.addEventListener("click",async function(e){
   if(e.target.closest("[data-recenter]")){recenter();return}
+  var ap=e.target.closest("[data-app]");if(ap){try{localStorage.setItem("tt_maps",ap.dataset.app)}catch(er){}}
   var b=e.target.closest("[data-tab],[data-act]");if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;sel=null;done=null;return render()}
   try{await act(b.dataset.act,b.dataset.id,b)}catch(err){var m=err.message||String(err);if(/Invalid login/i.test(m))m="Numéro ou mot de passe incorrect.";else if(/already registered/i.test(m))m="Ce numéro a déjà un compte.";else if(/at least 6|Password should/i.test(m))m="Mot de passe trop court (6 caractères minimum).";else if(/not confirmed/i.test(m))m="Compte non confirmé : contactez l’équipe.";say(m)}
