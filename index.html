@@ -200,6 +200,9 @@ async function fetchMotos(){
     var rs=await Promise.all([db.rpc("nearby_motos",{p_lat:LD.c.lat,p_lng:LD.c.lng,p_vehicle:"moto"}),db.rpc("nearby_motos",{p_lat:LD.c.lat,p_lng:LD.c.lng,p_vehicle:"voiture"})]);
     LD.motos=ok(rs[0])||[];LD.cars=ok(rs[1])||[];
   }catch(e){LD.motos=[];LD.cars=[]}
+  if(LD.wait){if(LD.veh==="voiture")LD.motos=[];else LD.cars=[];
+    var wm=document.getElementById("wmsg"),nw=LD.motos.length+LD.cars.length;
+    if(wm&&LD.c)wm.textContent=nw?("🟢 "+nw+" "+(LD.veh==="voiture"?"voiture":"Tiak-Tiak")+(nw>1?"s":"")+" disponible"+(nw>1?"s":"")+" autour de vous"):"Aucun conducteur disponible autour de vous pour le moment. Votre demande reste active."}
   if(live.mlayer){live.mlayer.clearLayers();
     LD.motos.forEach(function(m){L.marker([m.lat,m.lng],{icon:mk("moto",1)}).addTo(live.mlayer)});
     LD.cars.forEach(function(m){L.marker([m.lat,m.lng],{icon:mk("car",1)}).addTo(live.mlayer)});
@@ -223,11 +226,23 @@ async function setDest(lat,lng){
   var d=document.getElementById("dmsg");if(d)d.textContent="✔ Destination choisie sur la carte.";
   updateInfo();
 }
+async function waitRoute(){
+  if(!live.map||!LD.c||!LD.dest)return;
+  live.dest=L.marker([LD.dest.lat,LD.dest.lng],{icon:mk("dest")}).addTo(live.map);
+  var pts=[[LD.c.lat,LD.c.lng],[LD.dest.lat,LD.dest.lng]],dashed=true;
+  try{
+    var j=await (await fetch("https://router.project-osrm.org/route/v1/driving/"+LD.c.lng+","+LD.c.lat+";"+LD.dest.lng+","+LD.dest.lat+"?overview=full&geometries=geojson")).json();
+    if(j.routes&&j.routes[0]){pts=j.routes[0].geometry.coordinates.map(function(c){return [c[1],c[0]]});dashed=false}
+  }catch(e){}
+  if(!live.map)return;
+  setRoute(pts,dashed);
+  live.map.fitBounds([[LD.c.lat,LD.c.lng],[LD.dest.lat,LD.dest.lng]],{padding:[40,40],maxZoom:16});
+}
 function initOrder(m){
   live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk("me")}).addTo(m);
   live.mlayer=L.layerGroup().addTo(m);bubble();
-  m.on("click",function(e){if(ostep!=="addr")return;tf.dsrc="map";tf.to="";var te=document.getElementById("tt");if(te)te.value="";setDest(e.latlng.lat,e.latlng.lng)});
-  if(LD.dest)setDest(LD.dest.lat,LD.dest.lng);
+  m.on("click",function(e){if(LD.wait||ostep!=="addr")return;tf.dsrc="map";tf.to="";var te=document.getElementById("tt");if(te)te.value="";setDest(e.latlng.lat,e.latlng.lng)});
+  if(LD.wait)waitRoute();else if(LD.dest)setDest(LD.dest.lat,LD.dest.lng);
   fetchMotos();
 }
 function driverBlock(r){
@@ -274,7 +289,7 @@ function etaText(){
   return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
+  LD.wait=false;LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
@@ -398,6 +413,10 @@ async function routeUpdate(force){
   setRoute(p2,true);
 }
 async function refreshLive(){
+  if(LD.wait){
+    var W=ok(await db.from("my_rides").select("id,status").order("created_at",{ascending:false}).limit(1)),w=W[0];
+    if(!w||w.status!=="demande"||w.id!==LD.rid)return render();
+  }
   if(LD.mode==="order"||LD.mode==="home"){await fetchMotos();return}
   if(LD.mode==="client"){
     var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(1)),r=R[0];
@@ -596,12 +615,18 @@ async function tiakView(){
   var S=ok(await db.from("settings").select("tiak_price,car_price").eq("id",1).single());TP=S.tiak_price||500;CP=S.car_price||1500;
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(10));
   var cur=R.filter(function(r){return ["demande","acceptee","arrivee","en_cours"].indexOf(r.status)>=0})[0],h="";
-  if(cur&&cur.status==="demande")h+='<div class="card"><b>⏳ Recherche d’un conducteur…</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
+  if(cur&&cur.status==="demande"){
+    LD.wait=true;LD.mode="order";LD.status="wait";LD.route=null;LD.trip=null;LD.d=null;LD.veh=cur.vehicle||"moto";LD.fromName=cur.from_place||"";
+    LD.c=cur.from_lat!=null?{lat:cur.from_lat,lng:cur.from_lng}:null;
+    LD.dest=cur.to_lat!=null?{lat:cur.to_lat,lng:cur.to_lng}:null;
+    LD.rid=cur.id;
+    h+=(LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"")+'<div class="card"><b>⏳ Recherche d’un conducteur…</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta" id="wmsg">'+(LD.c?"Les "+(LD.veh==="voiture"?"voitures":"Tiak-Tiak")+" disponibles autour de vous sont affichés sur la carte.":"")+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
+  }
   else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?"":mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div>'+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
   else{
     var gm=tf.mode!=="text";
     if(gm&&!tf.lat&&!tf.trying&&!tf.denied&&navigator.geolocation)grabPos();
-    LD.mode="order";LD.status="order";LD.route=null;LD.trip=null;LD.d=null;
+    LD.wait=false;LD.mode="order";LD.status="order";LD.route=null;LD.trip=null;LD.d=null;
     LD.c=gm&&tf.lat?{lat:tf.lat,lng:tf.lng}:null;
     LD.dest=tf.dlat!=null?{lat:tf.dlat,lng:tf.dlng}:null;
     var mp=LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"";
@@ -646,7 +671,7 @@ function homeView(){
     return h+'<button class="opt" data-tab="driver" style="margin-top:10px"><b>🚖 Mon espace chauffeur</b><div class="meta">Vos courses, vos trajets et votre disponibilité.</div></button>';
   }
   homeLocate(false);
-  LD.mode="home";LD.c=hpos;LD.d=null;LD.route=null;LD.dest=null;LD.trip=null;
+  LD.wait=false;LD.mode="home";LD.c=hpos;LD.d=null;LD.route=null;LD.dest=null;LD.trip=null;
   h+='<div class="mapw"><div id="map" class="map home"></div><button class="hsearch" data-act="home2">🔎 Où allez-vous ?</button><button class="recb" data-recenter="1" aria-label="Ma position">⌖</button></div>';
   if(hDenied)h+='<div class="meta">📍 Position non autorisée. Autorisez la localisation dans Réglages, puis touchez ⌖.</div>';
   else if(!hpos)h+='<div class="meta">📡 Recherche de votre position…</div>';
