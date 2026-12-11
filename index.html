@@ -178,19 +178,50 @@ async function view(){
   if(tab==="owner"&&prof&&prof.role==="patron")return ownerView();
   return tripsView();
 }
-function vp(){return veh==="voiture"?CP:TP}
+var TAR={t_q:300,t_p1:500,t_k1:150,t_k2:200,c_q:600,c_p1:1000,c_k1:250,c_k2:348,d_base:570,d_km:118,colis_moyen:300},kindOrder="course";
+function ttar(k,q,p1,k1,k2){var x=k<=0.5?q:(k<=1?p1:p1+k1*(Math.min(k,5)-1)+k2*Math.max(k-5,0));return Math.round(x/50)*50}
+function isDakar(o){return !!o&&hav(o,{lat:14.6928,lng:-17.4467})<=45}
+function curVeh(){return kindOrder==="colis"?((tf.psize||"petit")==="gros"?"voiture":"moto"):veh}
+function kmEst(){if(LD.trip)return LD.trip.km;if(LD.c&&LD.dest)return hav(LD.c,LD.dest)*1.3;return null}
+function priceFor(v){
+  var k=kmEst();if(k==null)return v==="voiture"?CP:TP;
+  var T=TAR,o=LD.c,p;
+  if(v==="voiture"){p=isDakar(o)?Math.round((k<=1.1?T.d_base:T.d_base+T.d_km*(k-1.1))/10)*10:ttar(k,T.c_q,T.c_p1,T.c_k1,T.c_k2)}
+  else{p=ttar(k,T.t_q,T.t_p1,T.t_k1,T.t_k2);if(kindOrder==="colis"&&(tf.psize||"petit")==="moyen")p+=T.colis_moyen}
+  return Math.max(p,300);
+}
+function vp(){return priceFor(curVeh())}
+var SIZES={petit:"Petit (enveloppe, sac, repas)",moyen:"Moyen (carton)",gros:"Gros (voiture)"};
+function colisForm(){
+  if(kindOrder!=="colis")return"";
+  return '<label>Que doit-on livrer ?</label><input data-f="pdesc" value="'+esc(tf.pdesc||"")+'" placeholder="Ex. sac de riz, documents, repas" autocomplete="off"><label>Taille du colis</label><select data-f="psize">'+Object.keys(SIZES).map(function(k){return '<option value="'+k+'"'+((tf.psize||"petit")===k?" selected":"")+">"+SIZES[k]+"</option>"}).join("")+'</select><label>Nom du destinataire</label><input data-f="rname" value="'+esc(tf.rname||"")+'" autocomplete="off"><label>Téléphone du destinataire</label><input data-f="rphone" type="tel" value="'+esc(tf.rphone||"")+'" placeholder="Ex. 77 123 45 67" autocomplete="off">';
+}
+function colisOk(){
+  if((tf.pdesc||"").trim().length<2){say("Dites ce qu’on doit livrer.");return false}
+  if(String(tf.rphone||"").replace(/\D/g,"").length<8){say("Entrez le téléphone du destinataire.");return false}
+  return true;
+}
+async function parcelMap(ids){
+  var m={};if(!ids||!ids.length)return m;
+  try{(ok(await db.rpc("parcel_details",{p_ids:ids}))||[]).forEach(function(x){m[x.ride_id]=x})}catch(e){}
+  return m;
+}
+function parcelLine(x,full){
+  if(!x)return"";
+  return '<div class="meta">📦 <b>Colis '+esc(x.parcel_size||"")+"</b> : "+esc(x.parcel_desc||"")+"</div>"+(full&&(x.recipient_name||x.recipient_phone)?'<div class="meta">Destinataire : '+esc(x.recipient_name||"")+" "+telLink(x.recipient_phone)+"</div>":"");
+}
 function vw(){return veh==="voiture"?"voiture":"moto"}
 function telLink(n){return n?'<a href="tel:'+esc(n)+'" style="color:var(--ac);font-weight:700">'+esc(n)+"</a>":""}
 function orderInfo(){
-  var h='<div class="meta" style="margin:0 0 2px">Choisissez votre course</div>';
-  ["moto","voiture"].forEach(function(v){
-    var arr=(v==="voiture"?LD.cars:LD.motos)||[],n=arr.length,pick=0,price=v==="voiture"?CP:TP,sel=veh===v,sub;
+  var cl=kindOrder==="colis",h='<div class="meta" style="margin:0 0 2px">'+(cl?"Votre livraison":"Choisissez votre course")+"</div>",list=cl?[curVeh()]:["moto","voiture"],kk=kmEst(),est=!LD.trip&&kk!=null;
+  list.forEach(function(v){
+    var arr=(v==="voiture"?LD.cars:LD.motos)||[],n=arr.length,pick=0,price=priceFor(v),sel=cl||veh===v,sub;
     if(!LD.c)sub="Prise en charge selon disponibilité";else if(!n)sub="Aucun conducteur disponible pour le moment";
     else{var km=Math.min.apply(null,arr.map(function(m){return Number(m.km)}));pick=Math.max(1,Math.round(km/20*60));sub="🟢 "+n+" disponible"+(n>1?"s":"")+" · prise en charge ≈ "+pick+" min"}
     if(LD.trip&&n&&LD.c){var t=new Date(Date.now()+(pick+LD.trip.min)*60000);sub+="<br>🏁 arrivée ≈ "+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")}
-    h+='<div data-act="veh" data-id="'+v+'" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:2px solid '+(sel?"var(--ac)":"var(--bd)")+';border-radius:12px;cursor:pointer"><div><b>'+(v==="voiture"?"🚕 Voiture":"🏍️ Tiak-Tiak")+'</b><div class="meta">'+sub+'</div></div><div class="price">'+fm(price)+'</div></div>';
+    h+='<div data-act="veh" data-id="'+v+'" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:2px solid '+(sel?"var(--ac)":"var(--bd)")+';border-radius:12px;cursor:pointer"><div><b>'+(cl?"📦 Colicoli · "+esc(tf.psize||"petit"):(v==="voiture"?"🚕 Voiture":"🏍️ Tiak-Tiak"))+'</b><div class="meta">'+sub+'</div></div><div class="price">'+(est?"≈ ":"")+fm(price)+'</div></div>';
   });
-  if(LD.trip)h+='<div class="meta" style="margin-top:8px">🏁 Trajet '+LD.trip.km.toFixed(1).replace(".",",")+' km</div>';
+  if(LD.trip)h+='<div class="meta" style="margin-top:8px">🏁 Trajet '+LD.trip.km.toFixed(1).replace(".",",")+' km · prix calculé selon la distance</div>';
   return h;
 }
 function updateInfo(){var e=document.getElementById("oinfo");if(e)e.innerHTML=orderInfo()}
@@ -612,15 +643,17 @@ function initPlacesMap(){
   pm.on("click",function(e){setPlace(e.latlng.lat,e.latlng.lng)});
 }
 async function tiakView(){
-  var S=ok(await db.from("settings").select("tiak_price,car_price").eq("id",1).single());TP=S.tiak_price||500;CP=S.car_price||1500;
+  var S=ok(await db.from("settings").select("*").eq("id",1).single());TP=S.tiak_price||500;CP=S.car_price||1500;
+  Object.keys(TAR).forEach(function(k){if(S[k]!=null&&!isNaN(+S[k]))TAR[k]=+S[k]});
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(10));
   var cur=R.filter(function(r){return ["demande","acceptee","arrivee","en_cours"].indexOf(r.status)>=0})[0],h="";
+  var PM=cur?await parcelMap([cur.id]):{},pcur=cur?PM[cur.id]:null;
   if(cur&&cur.status==="demande"){
     LD.wait=true;LD.mode="order";LD.status="wait";LD.route=null;LD.trip=null;LD.d=null;LD.veh=cur.vehicle||"moto";LD.fromName=cur.from_place||"";
     LD.c=cur.from_lat!=null?{lat:cur.from_lat,lng:cur.from_lng}:null;
     LD.dest=cur.to_lat!=null?{lat:cur.to_lat,lng:cur.to_lng}:null;
     LD.rid=cur.id;
-    h+=(LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"")+'<div class="card"><b>⏳ Recherche d’un conducteur…</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta" id="wmsg">'+(LD.c?"Les "+(LD.veh==="voiture"?"voitures":"Tiak-Tiak")+" disponibles autour de vous sont affichés sur la carte.":"")+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
+    h+=(LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"")+'<div class="card"><b>⏳ '+(pcur?"Recherche d’un livreur…":"Recherche d’un conducteur…")+'</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div>'+parcelLine(pcur,1)+'<div class="meta" id="wmsg">'+(LD.c?"Les "+(LD.veh==="voiture"?"voitures":"Tiak-Tiak")+" disponibles autour de vous sont affichés sur la carte.":"")+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
   }
   else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?"":mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div>'+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
   else{
@@ -631,23 +664,24 @@ async function tiakView(){
     LD.dest=tf.dlat!=null?{lat:tf.dlat,lng:tf.dlng}:null;
     var mp=LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"";
     if(ostep==="opts"){
-      h+=mp+'<div class="card"><div class="meta" style="margin:0 0 6px"><b>'+esc(gm?"Ma position":tf.from)+" → "+esc(tf.to||"Point choisi sur la carte")+'</b></div><div id="oinfo">'+orderInfo()+'</div><div class="meta" style="margin-top:10px">Prix fixe, payé en espèces au conducteur.</div><button class="btn" data-act="ask">Sélectionner '+(veh==="voiture"?"Voiture":"Tiak-Tiak")+'</button><button class="btn sec" data-act="back">✏️ Modifier l’adresse</button></div>';
+      h+=mp+'<div class="card"><div class="meta" style="margin:0 0 6px"><b>'+esc(gm?"Ma position":tf.from)+" → "+esc(tf.to||"Point choisi sur la carte")+'</b></div><div id="oinfo">'+orderInfo()+'</div>'+(kindOrder==="colis"?'<div class="meta">📦 '+esc(tf.pdesc||"")+" · destinataire "+esc(tf.rname||"")+" "+esc(tf.rphone||"")+"</div>":"")+'<div class="meta" style="margin-top:10px">Prix calculé selon la distance, payé en espèces au conducteur.</div><button class="btn" data-act="ask">'+(kindOrder==="colis"?"Envoyer mon colis":"Sélectionner "+(veh==="voiture"?"Voiture":"Tiak-Tiak"))+'</button><button class="btn sec" data-act="back">✏️ Modifier l’adresse</button></div>';
     }else{
-      h+=mp+'<div class="card"><h3 style="margin-top:0">Où allez-vous ?</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
+      h+=mp+'<div class="card"><h3 style="margin-top:0">'+(kindOrder==="colis"?"📦 Colicoli : où livrer ?":"Où allez-vous ?")+'</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
        +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : le conducteur viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px" autocomplete="off"><div class="sug" id="sug_from" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="from" style="margin-top:6px">📋 Coller une position ou un lien Maps</button><div class="meta">Indiquez un lieu connu : le conducteur vous appellera si besoin.</div>')
        +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Ex. mosquée, marché, hôpital, quartier…" autocomplete="off"><div class="sug" id="sug_to" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="to" style="margin-top:6px">📋 Coller une position ou un lien Maps</button>'
        +(LD.c?'<div class="meta" id="dmsg">'+(tf.dlat!=null?"✔ Destination choisie sur la carte.":"Tapez un lieu et choisissez-le dans la liste, ou touchez la carte.")+"</div>":"")
-       +'<button class="btn" data-act="next">Continuer</button></div>';
+       +colisForm()+'<button class="btn" data-act="next">Continuer</button></div>';
     }
   }
   return h;
 }
 async function tiakDriverView(){
   var Q=ok(await db.from("tiak_requests").select("*").order("created_at",{ascending:true}));
-  var mine=Q.filter(function(r){return r.mine&&["acceptee","arrivee","en_cours"].indexOf(r.status)>=0}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"}),done=Q.filter(function(r){return r.mine&&r.status==="terminee"}).slice(-5);
+  var PD=await parcelMap(Q.map(function(r){return r.id}));
+  var mine=Q.filter(function(r){return r.mine&&["acceptee","arrivee","en_cours"].indexOf(r.status)>=0}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"&&!(PD[r.id]&&PD[r.id].parcel_size==="gros"&&!(drv&&drv.vehicle==="voiture"))}),done=Q.filter(function(r){return r.mine&&r.status==="terminee"}).slice(-5);
   if(mine.length&&!avail&&watchId==null){avail=true;if(!startTrack())avail=false}
-  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div>'+(avail?'<div class="meta"><b>'+esc(locMsg)+"</b></div>":"")+'<button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+(r.status==="acceptee"?mapHtml("driver",r):driverStatusLine(r))+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div>'+driverActions(r)+'</div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
-  h+="<h3>Demandes en attente</h3>"+(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div><div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>');
+  var h='<div class="card"><b>'+(avail?"🟢 Vous êtes disponible":"⚪ Hors ligne")+'</b><div class="meta">'+(avail?"Les demandes proches de vous apparaissent ci-dessous. Gardez l’application ouverte. Votre position est partagée uniquement tant que vous êtes disponible.":"Passez disponible pour recevoir les demandes de courses proches de vous.")+'</div>'+(avail?'<div class="meta"><b>'+esc(locMsg)+"</b></div>":"")+'<button class="btn'+(avail?" sec":"")+'" data-act="avail">'+(avail?"Me mettre hors ligne":"Me mettre disponible")+"</button></div><h3>Course en cours</h3>"+(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+(r.status==="acceptee"?mapHtml("driver",r):driverStatusLine(r))+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div>'+parcelLine(PD[r.id],1)+driverActions(r)+'</div>'}).join(""):'<div class="empty">Aucune course en cours.</div>');
+  h+="<h3>Demandes en attente</h3>"+(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div>'+parcelLine(PD[r.id],0)+'<div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>');
   if(done.length)h+="<h3>Dernières courses</h3>"+done.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
 }
@@ -686,6 +720,7 @@ function servicesView(){
     return h;
   }
   h+='<button class="opt" data-act="home2"><b>⚡ Course immédiate</b><div class="meta">🏍️ Tiak-Tiak ou 🚕 voiture, tout de suite.</div></button>';
+  h+='<button class="opt" data-act="colis"><b>📦 Colicoli</b><div class="meta">Envoyez un colis ou un repas : un Tiak-Tiak le récupère et le livre.</div></button>';
   h+='<button class="opt" data-tab="trips"><b>🚗 Covoiturage</b><div class="meta">Trajets entre les villes, avec retour.</div></button>';
   h+='<button class="opt" data-tab="mine"><b>🎫 Mes réservations</b><div class="meta">Vos places réservées et leur code.</div></button>';
   if(drv&&drv.status==="ok")h+='<div class="meta">Pour conduire, passez en mode chauffeur dans l’onglet Profil.</div>';
@@ -780,12 +815,13 @@ function statsHtml(ST){
   h+='<h3>Par mois (6 derniers mois)</h3><div class="card">'+months.slice().reverse().map(function(x){return '<div class="row" style="padding:5px 0;border-bottom:1px solid var(--bd)"><div>'+new Date(x.m+"T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+'</div><div style="text-align:right">'+(x.tn+x.cn+(x.vn||0))+' · <b>'+fm(Number(x.ta)+Number(x.ca)+Number(x.va||0))+'</b></div></div>'}).join("")+'</div>';
   return h;
 }
+function tv(S,k){return S[k]!=null?S[k]:TAR[k]}
 async function ownerView(){
   var S=ok(await db.from("settings").select("*").eq("id",1).single());
   var ST=ok(await db.rpc("owner_stats"));
   var L=ok(await db.from("audit_log").select("*").order("at",{ascending:false}).limit(40));
   var PLs=ok(await db.from("places").select("*").order("created_at",{ascending:false}).limit(100));
-  return statsHtml(ST)+'<h3>Réglages</h3><div class="card"><label style="margin-top:0">Commission (%)</label><input id="cc" type="number" value="'+S.commission+'"><label>Prix d’une course Tiak-Tiak (FCFA)</label><input id="tp" type="number" value="'+(S.tiak_price||500)+'"><label>Prix d’une course voiture (FCFA)</label><input id="cp" type="number" value="'+(S.car_price||1500)+'"><label>Rayon de recherche des motos et voitures (km)</label><input id="tr" type="number" step="0.5" value="'+(S.tiak_radius||3)+'"><div class="row"><div><label>Prix min</label><input id="cm" type="number" value="'+S.price_min+'"></div><div><label>Prix max</label><input id="cx" type="number" value="'+S.price_max+'"></div></div><button class="btn" data-act="cfg">Enregistrer</button></div><h3>Villes</h3><div class="card">'+cities.map(function(c){return '<button class="tag" style="border:0;margin:3px" data-act="delcity" data-id="'+esc(c)+'">'+esc(c)+" ✖</button>"}).join("")+'<label>Ajouter une ville</label><input id="cn"><button class="btn" data-act="addcity">Ajouter</button></div>'+placesHtml(PLs)+'<h3>Journal d’activité</h3>'+(L.length?L.map(function(l){return '<div class="card"><div class="meta">'+dt(l.at)+"</div>"+esc(l.actor_name)+" : "+esc(l.action)+"</div>"}).join(""):'<div class="empty">Aucune action.</div>');
+  return statsHtml(ST)+'<h3>Réglages</h3><div class="card"><label style="margin-top:0">Commission (%)</label><input id="cc" type="number" value="'+S.commission+'"><label>Prix de secours Tiak-Tiak (si la distance est inconnue)</label><input id="tp" type="number" value="'+(S.tiak_price||500)+'"><label>Prix de secours voiture (si la distance est inconnue)</label><input id="cp" type="number" value="'+(S.car_price||1500)+'"><label>Rayon de recherche des motos et voitures (km)</label><input id="tr" type="number" step="0.5" value="'+(S.tiak_radius||3)+'"><div class="row"><div><label>Prix min</label><input id="cm" type="number" value="'+S.price_min+'"></div><div><label>Prix max</label><input id="cx" type="number" value="'+S.price_max+'"></div></div><button class="btn" data-act="cfg">Enregistrer</button></div><h3>Tarifs par distance</h3><div class="card"><div class="meta">Le prix est calculé automatiquement. Tiak-Tiak et voiture : prix de quartier (≤ 0,5 km), prix à 1 km, puis FCFA par km jusqu’à 5 km et au-delà. Arrondi à 50 FCFA.</div><b>🏍️ Tiak-Tiak</b><div class="row"><div><label>Quartier</label><input id="tq" type="number" value="'+tv(S,"t_q")+'"></div><div><label>À 1 km</label><input id="tp1" type="number" value="'+tv(S,"t_p1")+'"></div></div><div class="row"><div><label>FCFA/km (1–5 km)</label><input id="tk1" type="number" value="'+tv(S,"t_k1")+'"></div><div><label>FCFA/km (&gt; 5 km)</label><input id="tk2" type="number" value="'+tv(S,"t_k2")+'"></div></div><b>🚕 Voiture (Kédougou)</b><div class="row"><div><label>Départ</label><input id="cq" type="number" value="'+tv(S,"c_q")+'"></div><div><label>À 1 km</label><input id="cp1" type="number" value="'+tv(S,"c_p1")+'"></div></div><div class="row"><div><label>FCFA/km (1–5 km)</label><input id="ck1" type="number" value="'+tv(S,"c_k1")+'"></div><div><label>FCFA/km (&gt; 5 km)</label><input id="ck2" type="number" value="'+tv(S,"c_k2")+'"></div></div><b>🚕 Voiture à Dakar (aligné sur Yango)</b><div class="row"><div><label>Minimum (≤ 1,1 km)</label><input id="dbase" type="number" value="'+tv(S,"d_base")+'"></div><div><label>FCFA/km ensuite</label><input id="dkm" type="number" value="'+tv(S,"d_km")+'"></div></div><b>📦 Colicoli</b><label>Supplément colis moyen</label><input id="cmoy" type="number" value="'+tv(S,"colis_moyen")+'"><div class="meta">Petit colis : tarif Tiak-Tiak. Gros colis : tarif voiture.</div><button class="btn" data-act="cfgtar">Enregistrer les tarifs</button></div><h3>Villes</h3><div class="card">'+cities.map(function(c){return '<button class="tag" style="border:0;margin:3px" data-act="delcity" data-id="'+esc(c)+'">'+esc(c)+" ✖</button>"}).join("")+'<label>Ajouter une ville</label><input id="cn"><button class="btn" data-act="addcity">Ajouter</button></div>'+placesHtml(PLs)+'<h3>Journal d’activité</h3>'+(L.length?L.map(function(l){return '<div class="card"><div class="meta">'+dt(l.at)+"</div>"+esc(l.actor_name)+" : "+esc(l.action)+"</div>"}).join(""):'<div class="empty">Aucune action.</div>');
 }
 async function act(a,id,el){
   if(a==="signin"){ok(await db.auth.signInWithPassword({email:phoneInfo().email,password:v("pw")}));var s=await db.auth.getSession();me=s.data.session.user;modeSet=false;await load();tab=mode==="chauffeur"?"driver":"trips";return render()}
@@ -818,8 +854,9 @@ async function act(a,id,el){
     var cmsg={ok:"Mot de passe changé.",mauvais:"Mot secret incorrect.",court:"Mot de passe trop court (6 caractères minimum).",bloque:"Trop d’essais. Réessayez dans 1 heure ou contactez l’équipe.",absent:"Aucun mot secret enregistré sur ce compte. Contactez l’équipe Trip Teranga.",connexion:"Reconnectez-vous puis réessayez."};
     say(cmsg[cr.data]||"Erreur inattendue.",cr.data==="ok"?1:0);return}
   if(a==="home1"){tab=me&&mode==="chauffeur"?"driver":"trips";return}
-  if(a==="home2"||a==="home3"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}veh=a==="home3"?"voiture":"moto";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
-  if(a==="veh"){veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
+  if(a==="home2"||a==="home3"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander une course.");return}if(mode==="chauffeur"){mode="passager";setMode()}kindOrder="course";veh=a==="home3"?"voiture":"moto";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
+  if(a==="colis"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour envoyer un colis.");return}if(mode==="chauffeur"){mode="passager";setMode()}kindOrder="colis";veh="moto";tf.psize=tf.psize||"petit";ostep="addr";LD.motos=[];LD.cars=[];live.fitted=false;tab="tiak";return}
+  if(a==="veh"){if(kindOrder==="colis")return;veh=id==="voiture"?"voiture":"moto";live.fitted=false;return}
   if(a==="dep"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;tf.mode=id;tf.lat=null;tf.lng=null;tf.denied=false;tf.trying=false;return}
   if(a==="pick"){
     var pr=id.split(":"),k2=pr[0],pk=(SUG[k2]||[])[+pr[1]];
@@ -874,6 +911,7 @@ async function act(a,id,el){
     if(tf.dlat==null){say("Choisissez la destination dans la liste proposée, ou touchez la carte. Une adresse écrite à la main n’est pas acceptée.");return}
     if(gm3&&!tf.lat){say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
     if(!gm3&&tf.flat==null){say("Choisissez votre lieu de départ dans la liste proposée.");return}
+    if(kindOrder==="colis"&&!colisOk())return;
     ostep="opts";live.fitted=false;return}
   if(a==="back"){ostep="addr";live.fitted=false;return}
   if(a==="ask"){
@@ -881,8 +919,10 @@ async function act(a,id,el){
     if(tf.dlat==null){ostep="addr";say("Choisissez la destination dans la liste proposée, ou touchez la carte.");return}
     if(gm2&&!tf.lat){ostep="addr";say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
     if(!gm2&&tf.flat==null){ostep="addr";say("Choisissez votre lieu de départ dans la liste proposée.");return}
-    ok(await db.from("rides").insert({client_id:me.id,from_place:gm2?"Ma position (GPS)":tf.from,to_place:(tf.dsrc==="pick"&&t2.length>=2)?t2:"Point choisi sur la carte",price:vp(),vehicle:veh,from_lat:gm2?tf.lat:(tf.flat==null?null:tf.flat),from_lng:gm2?tf.lng:(tf.flat==null?null:tf.flng),to_lat:tf.dlat==null?null:tf.dlat,to_lng:tf.dlat==null?null:tf.dlng}));
-    tf={from:"",to:"",lat:null,lng:null,mode:tf.mode,dlat:null,dlng:null};ostep="addr";say("Demande envoyée.",1);return}
+    if(kindOrder==="colis"&&!colisOk()){ostep="addr";return}
+    var kme=kmEst(),extra=kindOrder==="colis"?{kind:"colis",parcel_desc:(tf.pdesc||"").trim(),parcel_size:tf.psize||"petit",recipient_name:(tf.rname||"").trim()||null,recipient_phone:String(tf.rphone||"").trim()}:{};
+    ok(await db.from("rides").insert(Object.assign({client_id:me.id,from_place:gm2?"Ma position (GPS)":tf.from,to_place:(tf.dsrc==="pick"&&t2.length>=2)?t2:"Point choisi sur la carte",price:vp(),vehicle:curVeh(),km:kme==null?null:Math.round(kme*10)/10,from_lat:gm2?tf.lat:(tf.flat==null?null:tf.flat),from_lng:gm2?tf.lng:(tf.flat==null?null:tf.flng),to_lat:tf.dlat==null?null:tf.dlat,to_lng:tf.dlat==null?null:tf.dlng},extra)));
+    tf={from:"",to:"",lat:null,lng:null,mode:tf.mode,dlat:null,dlng:null,psize:tf.psize};ostep="addr";say("Demande envoyée.",1);return}
   if(a==="saveprof"){
     var pf=document.getElementById("pphoto"),phurl=null;
     if(pf&&pf.files&&pf.files[0])phurl=await uploadAvatar(pf.files[0]);
@@ -916,6 +956,14 @@ async function act(a,id,el){
   if(a==="susp"){var s2=el.dataset.s==="1";ok(await db.from("trips").update({suspended:!s2}).eq("id",id));await audit((s2?"a réactivé":"a suspendu")+" le trajet "+id);return}
   if(a==="bk"){ok(await db.from("bookings").update({status:el.dataset.s}).eq("id",id));await audit("réservation "+id+" : "+el.dataset.s);return}
   if(a==="cfg"){ok(await db.from("settings").update({commission:+v("cc"),price_min:+v("cm"),price_max:+v("cx"),tiak_price:+v("tp")||500,car_price:+v("cp")||1500,tiak_radius:+v("tr")||3}).eq("id",1));await audit("réglages modifiés (commission "+v("cc")+" %)");say("Réglages enregistrés.",1);return}
+  if(a==="cfgtar"){
+    var tt={t_q:+v("tq"),t_p1:+v("tp1"),t_k1:+v("tk1"),t_k2:+v("tk2"),c_q:+v("cq"),c_p1:+v("cp1"),c_k1:+v("ck1"),c_k2:+v("ck2"),d_base:+v("dbase"),d_km:+v("dkm"),colis_moyen:+v("cmoy")};
+    var badt=Object.keys(tt).some(function(k){return !isFinite(tt[k])||tt[k]<0});
+    if(badt){say("Vérifiez les montants : des nombres positifs seulement.");return}
+    var rt=await db.from("settings").update(tt).eq("id",1);
+    if(rt.error){say("Impossible d’enregistrer. Lancez d’abord le script « trip-teranga-tarifs.sql » dans Supabase.");return}
+    Object.keys(tt).forEach(function(k){TAR[k]=tt[k]});
+    await audit("tarifs modifiés");say("Tarifs enregistrés.",1);return}
   if(a==="addcity"){if(v("cn")){ok(await db.from("cities").insert({name:v("cn")}));await audit("ville ajoutée : "+v("cn"));await load()}return}
   if(a==="delcity"){ok(await db.from("cities").delete().eq("name",id));await audit("ville retirée : "+id);await load();return}
 }
@@ -936,6 +984,7 @@ document.addEventListener("input",function(e){
     if(live.map){if(live.dest){live.map.removeLayer(live.dest);live.dest=null}clearRoute();updateInfo()}
   }
   if(k==="from")tf.flat=null;
+  if(k!=="to"&&k!=="from")return;
   clearTimeout(sugT);
   sugT=setTimeout(function(){suggest(k)},300);
 });
