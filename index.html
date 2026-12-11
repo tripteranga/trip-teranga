@@ -226,7 +226,7 @@ async function setDest(lat,lng){
 function initOrder(m){
   live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk("me")}).addTo(m);
   live.mlayer=L.layerGroup().addTo(m);bubble();
-  m.on("click",function(e){if(ostep!=="addr")return;setDest(e.latlng.lat,e.latlng.lng)});
+  m.on("click",function(e){if(ostep!=="addr")return;tf.dsrc="map";tf.to="";var te=document.getElementById("tt");if(te)te.value="";setDest(e.latlng.lat,e.latlng.lng)});
   if(LD.dest)setDest(LD.dest.lat,LD.dest.lng);
   fetchMotos();
 }
@@ -488,6 +488,67 @@ function stopTrack(){
   watchId=null;clearInterval(sendT);
   if(me)db.rpc("set_location",{p_lat:pos?pos.lat:0,p_lng:pos?pos.lng:0,p_available:false});
 }
+var KDG={lat:12.5605,lng:-12.1747};
+var VILLES=[["Dakar",14.6928,-17.4467],["Pikine",14.7549,-17.3985],["Guédiawaye",14.7690,-17.4039],["Rufisque",14.7167,-17.2667],["Thiès",14.7910,-16.9359],["Mbour",14.4198,-16.9640],["Saly",14.4500,-17.0167],["Joal-Fadiouth",14.1667,-16.8333],["Touba",14.8500,-15.8833],["Mbacké",14.7903,-15.9083],["Diourbel",14.6550,-16.2314],["Tivaouane",14.9500,-16.8167],["Louga",15.6144,-16.2246],["Saint-Louis",16.0179,-16.4896],["Richard-Toll",16.4625,-15.7011],["Podor",16.6500,-14.9667],["Linguère",15.3944,-15.1181],["Matam",15.6559,-13.2554],["Bakel",14.9000,-12.4667],["Kaolack",14.1652,-16.0754],["Fatick",14.3390,-16.4111],["Kaffrine",14.1059,-15.5508],["Tambacounda",13.7707,-13.6673],["Vélingara",13.1500,-14.1167],["Kolda",12.8836,-14.9500],["Sédhiou",12.7081,-15.5569],["Ziguinchor",12.5681,-16.2719],["Bignona",12.8167,-16.2333],["Cap Skirring",12.3933,-16.7456],["Kédougou",12.5605,-12.1747],["Laminia",12.6407,-12.1099,1],["Bembou",12.8238,-11.8765,1],["Sabodala",13.16,-12.11,1],["Khossanto",13.133,-11.9701,1],["Saraya",12.8317,-11.7538,1],["Samékouta",12.6085,-12.1279,1]];
+function norm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function villeOf(q){var n=" "+norm(q)+" ",best=null;VILLES.forEach(function(v){var vn=norm(v[0]);if(n.indexOf(" "+vn+" ")>=0&&(!best||vn.length>norm(best[0]).length))best=v});return best}
+function inSN(o){return o&&o.lat>=12&&o.lat<=16.8&&o.lng>=-17.7&&o.lng<=-11.3}
+var CATS=[
+ {re:/mosqu|mosque|masjid|dara/,lab:"Mosquée",flt:'["amenity"="place_of_worship"]["religion"="muslim"]'},
+ {re:/église|eglise|chapelle|cathédr|cathedr/,lab:"Église",flt:'["amenity"="place_of_worship"]["religion"="christian"]'},
+ {re:/hôpital|hopital|clinique|santé|sante|poste de sant|dispensaire|centre de sant/,lab:"Santé",flt:'["amenity"~"hospital|clinic|doctors"]'},
+ {re:/pharmacie/,lab:"Pharmacie",flt:'["amenity"="pharmacy"]'},
+ {re:/école|ecole|collège|college|lycée|lycee|université|universite|cem\b/,lab:"École",flt:'["amenity"~"school|college|university"]'},
+ {re:/marché|marche\b|marchè/,lab:"Marché",flt:'["amenity"="marketplace"]'},
+ {re:/gare|garage|station de bus|arrêt|arret/,lab:"Gare",flt:'["amenity"="bus_station"]'},
+ {re:/banque|bank|distributeur|\bgab\b/,lab:"Banque",flt:'["amenity"~"bank|atm"]'},
+ {re:/station|essence|carburant|total|shell/,lab:"Station",flt:'["amenity"="fuel"]'},
+ {re:/hôtel|hotel|auberge|campement|logement/,lab:"Hôtel",flt:'["tourism"~"hotel|guest_house|hostel|motel"]'},
+ {re:/restaurant|resto|café|cafe\b|boulangerie/,lab:"Restaurant",flt:'["amenity"~"restaurant|cafe|fast_food"]'},
+ {re:/mairie|préfecture|prefecture|gendarmerie|police|commissariat/,lab:"Administration",flt:'["amenity"~"townhall|police"]'},
+ {re:/aéroport|aeroport/,lab:"Aéroport",flt:'["aeroway"~"aerodrome|terminal"]'}
+];
+function catOf(q){var t=String(q||"").toLowerCase();for(var i=0;i<CATS.length;i++)if(CATS[i].re.test(t))return CATS[i];return null}
+async function fetchT(u,ms,opt){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||6000);try{return await fetch(u,Object.assign({signal:c.signal},opt||{}))}finally{clearTimeout(t)}}
+async function osmNear(cat,q,o){
+  var body="[out:json][timeout:8];nwr"+cat.flt+"(around:4000,"+o.lat+","+o.lng+");out center 40;";
+  var r=await fetchT("https://overpass-api.de/api/interpreter",8000,{method:"POST",body:"data="+encodeURIComponent(body),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+  var j=await r.json(),out=[];
+  (j.elements||[]).forEach(function(e){
+    var la=e.lat!=null?e.lat:(e.center?e.center.lat:null),ln=e.lon!=null?e.lon:(e.center?e.center.lon:null);
+    if(la==null)return;
+    var tg=e.tags||{},nm=tg["name:fr"]||tg.name||"";
+    out.push({name:nm||(cat.lab+" (sans nom)"),lat:la,lng:ln,km:Math.round(hav(o,{lat:la,lng:ln})*10)/10,src:"osm",area:cat.lab+(nm?"":" · lieu non nommé")});
+  });
+  out.sort(function(a,b){return a.km-b.km});
+  var w=String(q||"").toLowerCase().replace(/[^a-zàâçéèêëîïôûùüÿñ0-9 ]/g,"").trim(),named=out.filter(function(x){return x.area.indexOf("non nommé")<0});
+  return out.slice(0,8);
+}
+async function osmName(q,o){
+  var u="https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=8&lang=fr&lat="+o.lat+"&lon="+o.lng+"&bbox=-17.6,12.2,-11.3,16.7";
+  var r=await fetchT(u,6000),j=await r.json(),out=[];
+  (j.features||[]).forEach(function(f){
+    var pr=f.properties||{},g=f.geometry&&f.geometry.coordinates;if(!g)return;
+    if(pr.countrycode&&pr.countrycode!=="SN")return;
+    var nm=pr.name||pr.street||"";if(!nm)return;
+    var ar=[pr.district||pr.locality||pr.city||pr.county||"",pr.state||""].filter(function(x){return x&&x!==nm}).join(", ");
+    out.push({name:nm,lat:g[1],lng:g[0],km:Math.round(hav(o,{lat:g[1],lng:g[0]})*10)/10,src:"osm",area:ar||"Sénégal"});
+  });
+  return out;
+}
+async function osmSearch(q,o){
+  var vl=villeOf(q);
+  if(vl)o={lat:vl[1],lng:vl[2]};
+  else if(!inSN(o))o=KDG;
+  var cat=catOf(q),res=[];
+  if(vl){
+    var nq=norm(q),vn=norm(vl[0]);
+    if(nq===vn||nq==="ville de "+vn)res.push({name:vl[0],lat:vl[1],lng:vl[2],km:Math.round(hav(o,{lat:vl[1],lng:vl[2]})*10)/10,src:"osm",area:vl[3]?"Village · position approximative":"Ville · centre"});
+  }
+  try{if(cat)res=res.concat(await osmNear(cat,q,o))}catch(e){}
+  if(res.length<3){try{res=res.concat(await osmName(q,o))}catch(e){}}
+  return res;
+}
 async function suggest(k){
   var el=document.getElementById(k==="to"?"tt":"tf"),box=document.getElementById("sug_"+k);
   if(!el||!box)return;
@@ -499,11 +560,18 @@ async function suggest(k){
     box.style.display="block";return;
   }
   try{
-    var R=ok(await db.rpc("search_places",{q:q,p_lat:tf.lat==null?null:tf.lat,p_lng:tf.lat==null?null:tf.lng}));
+    var gm0=tf.mode!=="text",org=(gm0&&tf.lat!=null)?{lat:tf.lat,lng:tf.lng}:(LD.c||KDG);
+    box.innerHTML='<div class="meta" style="padding:10px 12px">🔎 Recherche des lieux proches…</div>';box.style.display="block";
+    var pa=db.rpc("search_places",{q:q,p_lat:tf.lat==null?null:tf.lat,p_lng:tf.lat==null?null:tf.lng}).then(function(x){return ok(x)||[]}).catch(function(){return[]});
+    var pb=osmSearch(q,org).catch(function(){return[]});
+    var ra=await pa,rb=await pb;
     if(el.value.trim()!==q)return;
-    SUG[k]=R||[];
-    if(!SUG[k].length){box.innerHTML='<div class="meta" style="padding:10px 12px">Aucune suggestion pour ce nom. Touchez la carte pour choisir l’endroit.</div>';box.style.display="block";return}
-    box.innerHTML=SUG[k].map(function(p,i){return '<button class="sg" data-act="pick" data-id="'+k+":"+i+'"><b>'+esc(p.name)+'</b><div class="meta">'+(p.src==="populaire"?"⭐ Lieu populaire":"📍 "+esc(p.area||"Lieu enregistré"))+(p.km!=null?" · "+String(p.km).replace(".",",")+" km":"")+"</div></button>"}).join("");
+    var R=ra.slice(),seen={};
+    R.forEach(function(x){seen[String(x.name).toLowerCase()]=1});
+    rb.forEach(function(x){var kk=String(x.name).toLowerCase()+Math.round(x.lat*500);if(!seen[kk]&&!seen[String(x.name).toLowerCase()]){seen[kk]=1;R.push(x)}});
+    SUG[k]=R.slice(0,10);
+    if(!SUG[k].length){box.innerHTML='<div class="meta" style="padding:10px 12px">❌ Aucun lieu trouvé pour « '+esc(q)+' ». Essayez un autre nom, un quartier, ou touchez la carte pour placer le point exact.</div>';box.style.display="block";return}
+    box.innerHTML=SUG[k].map(function(p,i){return '<button class="sg" data-act="pick" data-id="'+k+":"+i+'"><b>'+esc(p.name)+'</b><div class="meta">'+(p.src==="populaire"?"⭐ Lieu populaire":"📍 "+esc(p.area||"Lieu enregistré"))+(p.km!=null?" · "+(p.km<1?Math.round(p.km*1000)+" m":String(p.km).replace(".",",")+" km"):"")+"</div></button>"}).join("");
     box.style.display="block";
   }catch(e){box.style.display="none"}
 }
@@ -542,8 +610,8 @@ async function tiakView(){
     }else{
       h+=mp+'<div class="card"><h3 style="margin-top:0">Où allez-vous ?</h3><label>Départ</label><div class="row"><button class="btn'+(gm?"":" sec")+'" style="margin-top:0" data-act="dep" data-id="gps">📍 Ma position</button><button class="btn'+(gm?" sec":"")+'" style="margin-top:0" data-act="dep" data-id="text">✏️ Un autre lieu</button></div>'
        +(gm?'<div class="meta" style="margin-top:8px">'+(tf.lat?"✔ Position enregistrée : le conducteur viendra vous chercher là où vous êtes.":tf.denied?"⚠ Localisation refusée. Autorisez-la dans les Réglages, ou choisissez « Un autre lieu ».":"📡 Recherche de votre position… (autorisez la localisation si on vous le demande)")+"</div>":'<input id="tf" data-f="from" value="'+esc(tf.from)+'" placeholder="Ex. Marché de Kédougou" style="margin-top:8px" autocomplete="off"><div class="sug" id="sug_from" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="from" style="margin-top:6px">📋 Coller une position ou un lien Maps</button><div class="meta">Indiquez un lieu connu : le conducteur vous appellera si besoin.</div>')
-       +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Tapez un lieu, ou collez une position" autocomplete="off"><div class="sug" id="sug_to" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="to" style="margin-top:6px">📋 Coller une position ou un lien Maps</button>'
-       +(LD.c?'<div class="meta" id="dmsg">'+(tf.dlat!=null?"✔ Destination choisie sur la carte.":"Touchez la carte pour choisir votre destination.")+"</div>":"")
+       +'<label>Destination</label><input id="tt" data-f="to" value="'+esc(tf.to)+'" placeholder="Ex. mosquée, marché, hôpital, quartier…" autocomplete="off"><div class="sug" id="sug_to" style="display:none"></div><button class="lnk a" data-act="pastebtn" data-id="to" style="margin-top:6px">📋 Coller une position ou un lien Maps</button>'
+       +(LD.c?'<div class="meta" id="dmsg">'+(tf.dlat!=null?"✔ Destination choisie sur la carte.":"Tapez un lieu et choisissez-le dans la liste, ou touchez la carte.")+"</div>":"")
        +'<button class="btn" data-act="next">Continuer</button></div>';
     }
   }
@@ -765,17 +833,17 @@ async function act(a,id,el){
     if(!gm3&&document.getElementById("tf"))tf.from=v("tf");
     if(tf.dlat==null){var pn1=parseLoc(tf.to);if(pn1&&!pn1.short)await applyPasted("to",pn1)}
     if(!gm3&&tf.flat==null){var pn2=parseLoc(tf.from);if(pn2&&!pn2.short)await applyPasted("from",pn2)}
-    if((tf.to||"").length<2&&tf.dlat==null){say("Indiquez votre destination, ou touchez la carte pour la choisir.");return}
+    if(tf.dlat==null){say("Choisissez la destination dans la liste proposée, ou touchez la carte. Une adresse écrite à la main n’est pas acceptée.");return}
     if(gm3&&!tf.lat){say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
-    if(!gm3&&(tf.from||"").length<2){say("Indiquez votre lieu de départ.");return}
+    if(!gm3&&tf.flat==null){say("Choisissez votre lieu de départ dans la liste proposée.");return}
     ostep="opts";live.fitted=false;return}
   if(a==="back"){ostep="addr";live.fitted=false;return}
   if(a==="ask"){
     var gm2=tf.mode!=="text",t2=tf.to||"";
-    if(t2.length<2&&tf.dlat==null){ostep="addr";say("Indiquez votre destination, ou touchez la carte pour la choisir.");return}
+    if(tf.dlat==null){ostep="addr";say("Choisissez la destination dans la liste proposée, ou touchez la carte.");return}
     if(gm2&&!tf.lat){ostep="addr";say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
-    if(!gm2&&(tf.from||"").length<2){ostep="addr";say("Indiquez votre lieu de départ.");return}
-    ok(await db.from("rides").insert({client_id:me.id,from_place:gm2?"Ma position (GPS)":tf.from,to_place:t2.length>=2?t2:"Point choisi sur la carte",price:vp(),vehicle:veh,from_lat:gm2?tf.lat:(tf.flat==null?null:tf.flat),from_lng:gm2?tf.lng:(tf.flat==null?null:tf.flng),to_lat:tf.dlat==null?null:tf.dlat,to_lng:tf.dlat==null?null:tf.dlng}));
+    if(!gm2&&tf.flat==null){ostep="addr";say("Choisissez votre lieu de départ dans la liste proposée.");return}
+    ok(await db.from("rides").insert({client_id:me.id,from_place:gm2?"Ma position (GPS)":tf.from,to_place:(tf.dsrc==="pick"&&t2.length>=2)?t2:"Point choisi sur la carte",price:vp(),vehicle:veh,from_lat:gm2?tf.lat:(tf.flat==null?null:tf.flat),from_lng:gm2?tf.lng:(tf.flat==null?null:tf.flng),to_lat:tf.dlat==null?null:tf.dlat,to_lng:tf.dlat==null?null:tf.dlng}));
     tf={from:"",to:"",lat:null,lng:null,mode:tf.mode,dlat:null,dlng:null};ostep="addr";say("Demande envoyée.",1);return}
   if(a==="saveprof"){
     var pf=document.getElementById("pphoto"),phurl=null;
