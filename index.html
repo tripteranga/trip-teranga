@@ -47,6 +47,9 @@ select,input,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-
 .price{font-weight:800;color:var(--ac);font-size:18px}
 .tag{display:inline-block;font-size:12px;background:var(--gold);color:#3a2d00;border-radius:20px;padding:2px 9px;font-weight:700}
 .er{color:var(--er);font-size:14px;margin:8px 0}.okm{color:var(--ac);font-size:14px;margin:8px 0}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;z-index:9999;padding:13px 16px;border-radius:14px;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;animation:toastout 5s forwards}
+.toast.ok{background:#1f7a45;color:#fff}.toast.bad{background:#b3261e;color:#fff}
+@keyframes toastout{0%,85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-12px)}}
 .code{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:8px 0}
 .empty{color:var(--mut);text-align:center;padding:20px 0}
 a.lnk,button.lnk{background:none;border:0;color:var(--ac);font:inherit;font-weight:600;padding:6px}
@@ -158,8 +161,10 @@ async function render(){
   var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
-  var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"";note=null;
+  var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
   app.innerHTML=h+n+body;
+  var oldt=document.querySelector("body>.toast");if(oldt)oldt.remove();
+  if(tn){var td=document.createElement("div");td.innerHTML=tn;var te=td.firstChild;document.body.appendChild(te);setTimeout(function(){if(te.parentNode)te.parentNode.removeChild(te)},5200)}
   var shownav=!!me&&tab!=="auth";document.body.classList.toggle("hasnav",shownav);var bn=document.getElementById("bnav");if(bn)bn.innerHTML=shownav?bnavHtml():"";
   initMap();
   initPlacesMap();
