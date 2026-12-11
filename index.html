@@ -38,7 +38,7 @@ body.hasnav{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .tabs button.on{background:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-select,input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+select,input,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:11px;background:var(--ac);color:#fff;font:inherit;font-weight:700}
 .btn.sec{background:none;border:1px solid var(--ac);color:var(--ac)}
@@ -576,7 +576,7 @@ async function suggest(k){
   }catch(e){box.style.display="none"}
 }
 function placesHtml(P){
-  return '<h3>Lieux connus (adresses intelligentes)</h3><div class="card"><div class="meta">Touchez la carte à l’endroit exact, donnez un nom, puis ajoutez. Les clients le retrouveront en tapant son nom.</div><div id="pmap" class="map"></div><button class="btn sec" data-act="pmypos">📍 Je suis sur place : utiliser ma position</button><label>Nom du lieu</label><input id="pname" autocomplete="off" value="'+esc(PL.name||"")+'" placeholder="Ex. Marché central"><label>Quartier ou ville (facultatif)</label><input id="parea" autocomplete="off" value="'+esc(PL.area||"")+'" placeholder="Ex. Kédougou"><div class="meta" id="pmsg">'+(PL.lat!=null?"✔ Lieu placé.":"Touchez la carte pour placer le lieu.")+'</div><button class="btn" data-act="addplace">Ajouter ce lieu</button></div>'+(P.length?P.map(function(p){return '<div class="card"><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.area||"")+" · "+Number(p.lat).toFixed(4)+", "+Number(p.lng).toFixed(4)+'</div><button class="btn sec" data-act="delplace" data-id="'+p.id+'">Supprimer</button></div>'}).join(""):'<div class="empty">Aucun lieu enregistré pour l’instant.</div>');
+  return '<h3>Lieux connus (adresses intelligentes)</h3><div class="card"><div class="meta">Touchez la carte à l’endroit exact, donnez un nom, puis ajoutez. Les clients le retrouveront en tapant son nom.</div><div id="pmap" class="map"></div><button class="btn sec" data-act="pmypos">📍 Je suis sur place : utiliser ma position</button><label>Nom du lieu</label><input id="pname" autocomplete="off" value="'+esc(PL.name||"")+'" placeholder="Ex. Marché central"><label>Quartier ou ville (facultatif)</label><input id="parea" autocomplete="off" value="'+esc(PL.area||"")+'" placeholder="Ex. Kédougou"><div class="meta" id="pmsg">'+(PL.lat!=null?"✔ Lieu placé.":"Touchez la carte pour placer le lieu.")+'</div><button class="btn" data-act="addplace">Ajouter ce lieu</button></div><div class="card"><h3 style="margin-top:0">Ajouter plusieurs lieux d’un coup</h3><div class="meta">Une ligne par lieu : le nom, puis un point-virgule, puis les coordonnées ou le lien Google Maps complet. Exemple :<br>Togoro ; 12.5612, -12.1802<br>Fadiga ; https://www.google.com/maps/place/…</div><label>Quartier ou ville (facultatif)</label><input id="bulkarea" autocomplete="off" value="Kédougou"><label>Liste</label><textarea id="bulk" rows="7" placeholder="Togoro ; 12.5612, -12.1802"></textarea><button class="btn" data-act="addbulk">Ajouter la liste</button></div>'+(P.length?P.map(function(p){return '<div class="card"><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.area||"")+" · "+Number(p.lat).toFixed(4)+", "+Number(p.lng).toFixed(4)+'</div><button class="btn sec" data-act="delplace" data-id="'+p.id+'">Supprimer</button></div>'}).join(""):'<div class="empty">Aucun lieu enregistré pour l’instant.</div>');
 }
 function setPlace(lat,lng){
   PL.lat=lat;PL.lng=lng;
@@ -826,6 +826,19 @@ async function act(a,id,el){
     if(PL.lat==null){say("Touchez la carte pour placer le lieu.");return}
     ok(await db.from("places").insert({name:pn,area:v("parea")||null,lat:PL.lat,lng:PL.lng}));
     await audit("lieu ajouté : "+pn);PL={lat:null,lng:null,name:"",area:""};say("Lieu ajouté.",1);return}
+  if(a==="addbulk"){
+    var lines=v("bulk").split(/\n+/),rows=[],bad=[],ar=v("bulkarea")||null;
+    lines.forEach(function(ln){
+      ln=ln.trim();if(!ln)return;
+      var ix=ln.indexOf(";");if(ix<1){bad.push(ln);return}
+      var nm=ln.slice(0,ix).trim(),pl=parseLoc(ln.slice(ix+1));
+      if(nm.length<2||!pl||pl.short){bad.push(nm||ln);return}
+      rows.push({name:nm,area:ar,lat:pl.lat,lng:pl.lng});
+    });
+    if(!rows.length){say("Aucune ligne valide. Format : Nom ; 12.5612, -12.1802"+(bad.length?" · à corriger : "+bad.slice(0,3).join(", "):""));return}
+    ok(await db.from("places").insert(rows));
+    await audit(rows.length+" lieux ajoutés en liste");
+    say(rows.length+" lieu(x) ajouté(s)."+(bad.length?" Lignes ignorées : "+bad.slice(0,4).join(", ")+".":""),1);return}
   if(a==="delplace"){ok(await db.from("places").delete().eq("id",id));await audit("lieu supprimé");say("Lieu supprimé.",1);return}
   if(a==="next"){
     var gm3=tf.mode!=="text";
