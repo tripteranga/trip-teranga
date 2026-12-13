@@ -123,7 +123,7 @@ function say(t,good){note={t:t,g:!!good}}
 function setMode(){try{localStorage.setItem("tt_mode",mode)}catch(e){}}
 var deferredPrompt=null;
 function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
-window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;if(tab==="home")render()});
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;if((tab==="home"||tab==="profile")&&!document.querySelector("input:focus"))render()});
 window.addEventListener("appinstalled",function(){deferredPrompt=null;if(tab==="home")render()});
 function installCard(){
   if(isStandalone())return "";
@@ -171,7 +171,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home";document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v18.drv4":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v18.drv5":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -877,7 +877,7 @@ async function profView(){
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(30));
   var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée"};
   var role=prof&&prof.role==="patron"?"Patron":prof&&prof.role==="employe"?"Employé":"";
-  var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+(role?' <span class="tag">'+role+"</span>":"")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>";
+  var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+(role?' <span class="tag">'+role+"</span>":"")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>"+installCard();
   var rg="";
   if(valid)rg='<button class="btn sec" style="margin-top:0" data-act="mode">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>";
   else if(mode==="chauffeur")rg='<button class="btn sec" style="margin-top:0" data-act="mode">↩ Revenir en mode passager</button>';
