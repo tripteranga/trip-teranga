@@ -118,6 +118,8 @@ var SB_URL="https://hgtmowslmfhtttpzxmpi.supabase.co";
 var SB_KEY="sb_publishable_NgYD1gNv9m_NBtYWve91jA_R2Dp05Tn";
 var db=supabase.createClient(SB_URL,SB_KEY);
 var app=document.getElementById("app");
+var SHARE=null;try{var sp0=new URLSearchParams(location.search).get("s");if(sp0&&/^[0-9a-f]{32,128}$/i.test(sp0))SHARE=sp0}catch(e){}
+var SHR={};
 var UF=null,me=null,prof=null,drv=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
 function say(t,good){note={t:t,g:!!good}}
 function setMode(){try{localStorage.setItem("tt_mode",mode)}catch(e){}}
@@ -170,20 +172,21 @@ function bnavHtml(){
   return '<div class="bn">'+it.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(g===x[0]?"on":"")+'" aria-label="'+x[1]+'">'+x[2]+"<span>"+x[1]+"</span></button>"}).join("")+"</div>";
 }
 async function render(){
-  var wel=!me&&tab==="home";document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v18.drv5":"")+"</div>":"")+nav();
+  var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v18.suivi":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
   app.innerHTML=h+n+body;
   var oldt=document.querySelector("body>.toast");if(oldt)oldt.remove();
   if(tn){var td=document.createElement("div");td.innerHTML=tn;var te=td.firstChild;document.body.appendChild(te);setTimeout(function(){if(te.parentNode)te.parentNode.removeChild(te)},5200)}
-  var shownav=!!me&&tab!=="auth";document.body.classList.toggle("hasnav",shownav);var bn=document.getElementById("bnav");if(bn)bn.innerHTML=shownav?bnavHtml():"";
+  var shownav=!!me&&tab!=="auth"&&!SHARE;document.body.classList.toggle("hasnav",shownav);var bn=document.getElementById("bnav");if(bn)bn.innerHTML=shownav?bnavHtml():"";
   initMap();
   initPlacesMap();
   initTextMap();updateInfo();
 }
 async function view(){
+  if(SHARE)return shareView();
   if(tab==="home")return isDrvHome()?driverHomeView():homeView();
   if(tab==="auth"&&!me)return authView();
   if(tab!=="trips"&&!me)return authView();
@@ -385,6 +388,14 @@ var hpos=null,hTried=false,hDenied=false;
 var live={map:null,cm:null,dm:null,line:null,dest:null,mlayer:null,fitted:false},LD={mode:"client",c:null,d:null,seen:null,route:null,dest:null,trip:null,motos:[],status:""},routeAt=0;
 function hav(a,b){var t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lng-a.lng)*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)*Math.sin(dn/2);return 12742*Math.asin(Math.sqrt(x))}
 function etaText(){
+  if(LD.endTrip&&LD.mode==="client"){
+    if(!LD.d)return "📡 En attente de la position du conducteur…";
+    if(!LD.c)return "🏍️ Course en cours (destination sans position GPS)";
+    var k2=LD.route?LD.route.km:hav(LD.c,LD.d);
+    if(k2<0.1)return "🏁 Vous arrivez à destination.";
+    var o2=LD.seen&&(Date.now()-new Date(LD.seen).getTime()>90000);
+    return "🏁 Destination à "+k2.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(k2/20*60)))+" min"+(o2?" (position ancienne)":"");
+  }
   var cl=LD.mode==="client",who=cl?"Votre moto":"Le client";
   if(!LD.c||!LD.d)return cl?"📡 En attente de la position du motard…":"📍 Position du client indisponible : appelez-le.";
   var km=LD.route?LD.route.km:hav(LD.c,LD.d);
@@ -393,7 +404,7 @@ function etaText(){
   return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.wait=false;LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
+  LD.endTrip=false;LD.wait=false;LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
   if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
@@ -465,7 +476,7 @@ function moveMarker(m,lat,lng){
 function bubble(){
   if(!live.cm)return;
   var nm=LD.mode==="order"?(tf.from&&tf.mode==="text"?tf.from:"Ma position"):(LD.fromName||"Position du client");
-  live.cm.bindTooltip("Lieu de prise en charge : "+nm,{permanent:true,direction:"top",className:"bub",offset:[0,-10]});
+  live.cm.bindTooltip((LD.endTrip?"Destination : ":"Lieu de prise en charge : ")+nm,{permanent:true,direction:"top",className:"bub",offset:[0,-10]});
 }
 function recenter(){
   if(LD.mode==="drvhome"&&tab==="home"){var c0=pos||hpos;if(c0&&live.map)live.map.setView([c0.lat,c0.lng],16);else homeLocate(true);return}
@@ -486,7 +497,7 @@ function initMap(){
   if(dh){if(cp)live.cm=L.marker([cp.lat,cp.lng],{icon:mk("me")}).addTo(m);return}
   if(hm){if(hpos){live.cm=L.marker([hpos.lat,hpos.lng],{icon:mk("me")}).addTo(m);live.mlayer=L.layerGroup().addTo(m);fetchMotos()}return}
   if(LD.mode==="order"){initOrder(m);return}
-  if(LD.c)live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk("me")}).addTo(m);
+  if(LD.c)live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:mk(LD.endTrip?"dest":"me")}).addTo(m);
   bubble();
   if(LD.d)live.dm=L.marker([LD.d.lat,LD.d.lng],{icon:mk(LD.veh==="voiture"?"car":"moto",0,LD.c?bear(LD.d,LD.c):0)}).addTo(m);
   fitMap();
@@ -529,6 +540,7 @@ async function refreshLive(){
     if(!r||r.status!==LD.status)return render();
     LD.seen=r.driver_seen_at;
     if(r.driver_lat!=null)setDriver({lat:r.driver_lat,lng:r.driver_lng});
+    else if(r.status==="en_cours"){try{var TR2=ok(await db.rpc("ride_track",{p_id:r.id}));if(TR2){LD.seen=TR2.seen;if(TR2.driver_lat!=null)setDriver({lat:TR2.driver_lat,lng:TR2.driver_lng})}}catch(e){}}
   }else{
     var Q=ok(await db.from("tiak_requests").select("id,status,mine").eq("mine",true).in("status",["acceptee","arrivee","en_cours"]));
     if(!Q.length||Q[0].status!==LD.status)return render();
@@ -582,7 +594,7 @@ function driverActions(r){
   if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   var dn=r.to_lat!=null?goBtns(r.to_lat,r.to_lng,"Vers la destination"):"";
-  return dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
+  return '<div class="meta">📡 Gardez l’application ouverte : le passager suit votre trajet jusqu’à l’arrivée.</div>'+dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
 }
 function navBtns(r){
   if(!("client_lat" in r))return '<div class="er">⚠ La base de données n’est pas à jour (script « suivi »).</div>';
@@ -729,6 +741,7 @@ async function tiakView(){
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(10));
   var cur=R.filter(function(r){return ["demande","acceptee","arrivee","en_cours"].indexOf(r.status)>=0})[0],h="";
   var PM=cur?await parcelMap([cur.id]):{},pcur=cur?PM[cur.id]:null,PY=cur?await payMap([cur.id]):{};
+  var TR=null;if(cur&&cur.status==="en_cours"){try{TR=ok(await db.rpc("ride_track",{p_id:cur.id}))}catch(e){}}
   if(cur&&cur.status==="demande"){
     LD.wait=true;LD.mode="order";LD.status="wait";LD.route=null;LD.trip=null;LD.d=null;LD.veh=cur.vehicle||"moto";LD.fromName=cur.from_place||"";
     LD.c=cur.from_lat!=null?{lat:cur.from_lat,lng:cur.from_lng}:null;
@@ -736,7 +749,7 @@ async function tiakView(){
     LD.rid=cur.id;
     h+=(LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"")+'<div class="card"><b>⏳ '+(pcur?"Recherche d’un livreur…":"Recherche d’un conducteur…")+'</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(pcur?PAYC:"")+'</div>'+parcelLine(pcur,1)+'<div class="meta" id="wmsg">'+(LD.c?"Les "+(LD.veh==="voiture"?"voitures":"Tiak-Tiak")+" disponibles autour de vous sont affichés sur la carte.":"")+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
   }
-  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?"":mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(PM[cur.id]?PAYC:"")+'</div>'+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
+  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?trackHtml(cur,TR):mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(PM[cur.id]?PAYC:"")+'</div>'+shareBox(cur.id)+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
   else{
     var gm=tf.mode!=="text";
     if(gm&&!tf.lat&&!tf.trying&&!tf.denied&&navigator.geolocation)grabPos();
@@ -921,6 +934,54 @@ async function driverView(){
   var B=ok(await db.from("driver_bookings").select("*").order("depart_at",{ascending:false}).limit(30));
   return pre+'<div class="card"><h3 style="margin-top:0">Publier un trajet</h3><div class="row"><div><label>Départ</label><select id="df">'+opts("Kédougou")+'</select></div><div><label>Arrivée</label><select id="dto">'+opts("Salémata")+'</select></div></div><label>Date et heure</label><input id="dd" type="datetime-local" value="'+tomorrow(7)+'"><div class="row"><div><label>Places</label><input id="ds" type="number" min="1" max="20" value="4"></div><div><label>Prix par place (FCFA)</label><input id="dp" type="number" min="500" step="500" value="3000"></div></div><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="dr" style="width:auto"> Publier aussi mon retour</label><label>Retour : date et heure</label><input id="rd" type="datetime-local" value="'+tomorrow(15)+'"><label>Prix retour par place (FCFA)</label><input id="rp" type="number" min="500" step="500" value="2500"><button class="btn" data-act="publish">Publier</button></div><h3>Mes trajets</h3>'+(T.length?T.map(function(t){return '<div class="card"><b>'+esc(t.from_city)+" → "+esc(t.to_city)+"</b>"+(t.is_return?' <span class="tag">↩ Retour</span>':"")+(t.suspended?' <span class="tag">suspendu</span>':"")+'<div class="meta">'+dt(t.depart_at)+" · "+t.seats+" places · "+fm(t.price)+"</div></div>"}).join(""):'<div class="empty">Aucun trajet.</div>')+"<h3>Réservations reçues</h3>"+(B.length?B.map(function(b){return '<div class="card"><b>'+esc(b.passenger_name)+"</b> · "+esc(b.passenger_phone||"")+'<div class="meta">'+esc(b.from_city)+" → "+esc(b.to_city)+" · "+b.seats+" place(s) · "+esc(b.status)+" · "+esc(b.code)+"</div></div>"}).join(""):'<div class="empty">Aucune réservation.</div>');
 }
+function trackHtml(r,TR){
+  LD.wait=false;LD.mode="client";LD.route=null;LD.status=r.status;LD.veh=r.vehicle||"moto";LD.endTrip=true;
+  var dl=TR&&TR.to_lat!=null?TR.to_lat:r.to_lat,dg=TR&&TR.to_lng!=null?TR.to_lng:r.to_lng;
+  LD.c=dl!=null?{lat:dl,lng:dg}:null;LD.fromName=r.to_place||"Destination";
+  LD.d=TR&&TR.driver_lat!=null?{lat:TR.driver_lat,lng:TR.driver_lng}:null;LD.seen=TR?TR.seen:null;
+  if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
+  return '<div class="mapw"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>';
+}
+function shareBox(id){
+  var u=SHR[id];
+  if(!u)return '<button class="btn sec" data-act="shr" data-id="'+id+'">📤 Partager mon trajet avec un proche</button>';
+  var t="Je suis en course avec Trip Teranga. Suis mon trajet en direct : "+u;
+  return '<div class="card" style="margin:8px 0"><b>📤 Votre trajet est partagé</b><div class="meta">Toute personne qui a ce lien voit votre position en direct, jusqu’à la fin de la course.</div><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(t)+'">Envoyer par WhatsApp</a><div class="row"><button class="btn sec" data-act="shrsend" data-id="'+id+'">Partager…</button><button class="btn sec" data-act="shrcopy" data-id="'+id+'">Copier le lien</button></div><button class="lnk a" data-act="shrstop" data-id="'+id+'">Arrêter le partage</button></div>';
+}
+function openApp(){return '<a class="btn sec" href="'+location.pathname+'" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Ouvrir Trip Teranga</a>'}
+function shareTarget(S){
+  LD.endTrip=S.status==="en_cours";
+  var tl=LD.endTrip?S.to_lat:S.from_lat,tg=LD.endTrip?S.to_lng:S.from_lng;
+  LD.c=tl!=null?{lat:tl,lng:tg}:null;LD.fromName=(LD.endTrip?S.to_place:S.from_place)||"";
+  LD.d=S.driver_lat!=null?{lat:S.driver_lat,lng:S.driver_lng}:null;LD.seen=S.seen;
+}
+async function shareView(){
+  var S=null,er=false;
+  try{S=ok(await db.rpc("ride_share_view",{p_token:SHARE}))}catch(e){er=true}
+  var h='<div class="card"><b>📍 Suivi de trajet en direct</b><div class="meta">Trajet partagé par un passager Trip Teranga.</div></div>';
+  LD.wait=false;LD.mode="client";LD.route=null;LD.c=null;LD.d=null;LD.endTrip=false;
+  if(!S){LD.status="gone";return h+'<div class="empty">'+(er?"Impossible de charger le trajet pour le moment.":"Ce lien n’est plus valide, ou le trajet est terminé.")+"</div>"+openApp()}
+  LD.status=S.status;LD.veh=S.vehicle==="voiture"?"voiture":"moto";
+  var act=["acceptee","arrivee","en_cours"].indexOf(S.status)>=0,who=esc(S.client||"Le passager");
+  var tx={acceptee:"🚗 Le conducteur va chercher "+who+".",arrivee:"📍 Le conducteur est arrivé auprès de "+who+".",en_cours:"🏁 "+who+" est en course.",terminee:"✅ La course est terminée. "+who+" est arrivé(e).",annulee:"La course a été annulée."}[S.status]||"";
+  if(act)shareTarget(S);
+  h+='<div class="card" style="border-color:var(--ac)"><b>'+tx+"</b>";
+  if(act&&(LD.c||LD.d))h+='<div class="mapw" style="margin-top:8px"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>';
+  else if(act)h+='<div class="meta" id="eta">'+esc(etaText())+"</div>";
+  h+='<div class="meta">'+esc(S.from_place||"")+" → "+esc(S.to_place||"")+"</div>";
+  if(act)h+='<div class="meta">Conducteur : <b>'+esc(S.driver||"")+"</b> · "+(S.vehicle==="voiture"?"Voiture":"Moto")+(S.color?" · "+esc(S.color):"")+(S.car?" · "+esc(S.car):"")+"</div>"+(S.plate?'<div style="display:inline-block;margin-top:4px;border:2px solid var(--tx);border-radius:6px;padding:1px 8px;font-weight:800;letter-spacing:1px">'+esc(S.plate)+"</div>":"");
+  h+="</div>"+'<div class="meta">Ce lien cesse de fonctionner dès que le passager arrête le partage ou que la course est terminée.</div>'+openApp();
+  return h;
+}
+async function refreshShare(){
+  var S=null;try{S=ok(await db.rpc("ride_share_view",{p_token:SHARE}))}catch(e){return}
+  if(!S){if(LD.status!=="gone")render();return}
+  if(S.status!==LD.status)return render();
+  shareTarget(S);
+  if(S.driver_lat!=null)setDriver({lat:S.driver_lat,lng:S.driver_lng});
+  await routeUpdate(false);
+  var e=document.getElementById("eta");if(e)e.innerHTML="<b>"+esc(etaText())+"</b>";
+}
 function bkBtns(b){
   if(b.status==="a_payer")return '<div class="row"><button class="btn" data-act="bk" data-id="'+b.id+'" data-s="confirme">💰 Acompte reçu</button><button class="btn sec" data-act="bk" data-id="'+b.id+'" data-s="annule">Annuler</button></div>';
   if(b.status==="confirme")return '<div class="row"><button class="btn" data-act="bk" data-id="'+b.id+'" data-s="termine">✅ Voyage terminé</button><button class="btn sec" data-act="bk" data-id="'+b.id+'" data-s="annule">Annuler</button></div>';
@@ -1074,6 +1135,10 @@ async function act(a,id,el){
     say("Profil enregistré.",1);return}
   if(a==="gps"){tf.from=v("tf")||tf.from;tf.to=v("tt")||tf.to;var gp=await new Promise(function(res,rej){if(!navigator.geolocation)return rej(new Error("La position n’est pas disponible."));navigator.geolocation.getCurrentPosition(res,function(){rej(new Error("Localisation refusée. Autorisez-la dans les réglages du navigateur."))},{enableHighAccuracy:true,timeout:15000})});tf.lat=gp.coords.latitude;tf.lng=gp.coords.longitude;say("Position enregistrée.",1);return}
   if(a==="sub"){dsub=id;return}
+  if(a==="shr"){var tk=ok(await db.rpc("ride_share_start",{p_id:+id}));SHR[id]=location.origin+"/?s="+tk;return}
+  if(a==="shrsend"){var u1=SHR[id];if(!u1)return;if(navigator.share){try{await navigator.share({title:"Mon trajet Trip Teranga",text:"Je suis en course avec Trip Teranga. Suis mon trajet en direct :",url:u1})}catch(e){}}else say("Utilisez « Copier le lien » ou WhatsApp.");return}
+  if(a==="shrcopy"){var u2=SHR[id];if(!u2)return;try{await navigator.clipboard.writeText(u2);say("Lien copié.",1)}catch(e){say("Copie impossible : utilisez le bouton WhatsApp.")}return}
+  if(a==="shrstop"){ok(await db.rpc("ride_share_stop",{p_id:+id}));delete SHR[id];say("Partage arrêté.",1);return}
   if(a==="avail"){if(!avail){avail=true;if(!startTrack())avail=false}else stopTrack();return}
   if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say("Le client est prévenu de votre arrivée.",1);return}
   if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say("Course démarrée.",1);return}
@@ -1138,6 +1203,7 @@ document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.
   try{var s=await db.auth.getSession();me=s.data.session?s.data.session.user:null}catch(e){}
   await load();
   setInterval(function(){
+    if(SHARE){var a2=document.activeElement;if(document.getElementById("map"))refreshShare().catch(function(){});else if(["acceptee","arrivee","en_cours"].indexOf(LD.status)>=0)render();return}
     if(!me)return;
     if(tab==="home"&&LD.mode==="drvhome"||tab==="home"&&DH.hasMine&&isDrvHome()){var a0=document.activeElement;if(a0&&/INPUT|SELECT|TEXTAREA/.test(a0.tagName))return;refreshDriverHome().catch(function(){});return}
     var live=tab==="tiak"||(tab==="home"&&!!hpos&&mode!=="chauffeur")||(tab==="driver"&&drv&&((drv.kind==="tiak"&&dsub==="tiak")||drv.status!=="ok"));
