@@ -181,7 +181,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v19.demande":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v19.demande3":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -967,6 +967,7 @@ async function profView(){
   var rg="";
   if(valid)rg='<button class="btn sec" style="margin-top:0" data-act="mode">↔ '+(mode==="chauffeur"?"Passer en mode passager":"Passer en mode chauffeur")+"</button>";
   else if(mode==="chauffeur")rg='<button class="btn sec" style="margin-top:0" data-act="mode">↩ Revenir en mode passager</button>';
+  else if(!drv)rg='<button class="btn sec" style="margin-top:0" data-act="becomedrv">🚖 Devenir chauffeur (Tiak-Tiak, voiture…)</button>';
   else if(drv&&drv.status==="attente")rg='<div class="meta">⏳ Votre dossier chauffeur est en attente de validation.</div>';
   else if(drv&&drv.status==="refuse")rg='<div class="meta">Votre demande chauffeur n’a pas été acceptée. Contactez l’équipe.</div>';
   if(rg)h+='<h3>Mode</h3><div class="card">'+rg+"</div>";
@@ -1106,6 +1107,7 @@ async function act(a,id,el){
   if(a==="signout"){if(avail)stopTrack();await db.auth.signOut();me=null;prof=null;drv=null;tab="home";modeSet=false;sel=null;done=null;return}
   if(a==="reset"){sel=null;done=null;return}
   if(a==="install"){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}return}
+  if(a==="becomedrv"){if(drv)return;mode="chauffeur";setMode();tab="driver";sel=null;done=null;return}
   if(a==="mode"){if(mode!=="chauffeur"&&!(drv&&drv.status==="ok"))return;if(avail)stopTrack();mode=mode==="chauffeur"?"passager":"chauffeur";setMode();tab=mode==="chauffeur"?"driver":"trips";sel=null;done=null;return}
   if(a==="heroup"){authMode="up";tab="auth";return}
   if(a==="herodown"){authMode="in";tab="auth";return}
