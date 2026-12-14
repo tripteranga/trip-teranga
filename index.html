@@ -127,6 +127,11 @@ var SB_KEY="sb_publishable_NgYD1gNv9m_NBtYWve91jA_R2Dp05Tn";
 var db=supabase.createClient(SB_URL,SB_KEY);
 var app=document.getElementById("app");
 var SHARE=null;try{var sp0=new URLSearchParams(location.search).get("s");if(sp0&&/^[0-9a-f]{32,128}$/i.test(sp0))SHARE=sp0}catch(e){}
+var dbs=db;if(SHARE){try{dbs=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){dbs=db}
+  var shErr=function(m){try{var a=document.getElementById("app");if(a&&(!a.innerText||/Chargement/.test(a.innerText)))a.innerHTML='<div class="card"><b>📍 Suivi de trajet</b><div class="meta">Le suivi n’a pas pu s’afficher.</div><div class="er" style="margin-top:8px">'+String(m||"").replace(/</g,"&lt;").slice(0,200)+'</div><a class="btn sec" href="'+location.pathname+'?s='+SHARE+'" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Réessayer</a></div>'}catch(e){}};
+  window.addEventListener("error",function(e){shErr(e.message)});window.addEventListener("unhandledrejection",function(e){shErr(e.reason&&e.reason.message||e.reason)});
+  setTimeout(function(){shErr("Le chargement est trop long. Vérifiez votre connexion.")},12000)}
+function rpcT(p){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},9000)})])}
 var SHR={};
 var UF=null,me=null,prof=null,drv=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
 function say(t,good){note={t:t,g:!!good}}
@@ -181,7 +186,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v19.demande3":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v19.demande4":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -1031,7 +1036,7 @@ function shareTarget(S){
 }
 async function shareView(){
   var S=null,er=false;
-  try{S=ok(await db.rpc("ride_share_view",{p_token:SHARE}))}catch(e){er=true}
+  try{S=ok(await rpcT(dbs.rpc("ride_share_view",{p_token:SHARE})))}catch(e){er=true}
   var h='<div class="card"><b>📍 Suivi de trajet en direct</b><div class="meta">Trajet partagé par un passager Trip Teranga.</div></div>';
   LD.wait=false;LD.mode="client";LD.route=null;LD.c=null;LD.d=null;LD.endTrip=false;
   if(!S){LD.status="gone";return h+'<div class="empty">'+(er?"Impossible de charger le trajet pour le moment.":"Ce lien n’est plus valide, ou le trajet est terminé.")+"</div>"+openApp()}
@@ -1048,7 +1053,7 @@ async function shareView(){
   return h;
 }
 async function refreshShare(){
-  var S=null;try{S=ok(await db.rpc("ride_share_view",{p_token:SHARE}))}catch(e){return}
+  var S=null;try{S=ok(await rpcT(dbs.rpc("ride_share_view",{p_token:SHARE})))}catch(e){return}
   if(!S){if(LD.status!=="gone")render();return}
   if(S.status!==LD.status)return render();
   shareTarget(S);
@@ -1278,8 +1283,9 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.q;if(k){q[k]=e.target.value;render()}});
 (async function(){
+  if(SHARE){me=null;prof=null;drv=null;await render()}else{
   try{var s=await db.auth.getSession();me=s.data.session?s.data.session.user:null}catch(e){}
-  await load();
+  await load()}
   setInterval(function(){
     if(SHARE){var a2=document.activeElement;if(document.getElementById("map"))refreshShare().catch(function(){});else if(["acceptee","arrivee","en_cours"].indexOf(LD.status)>=0)render();return}
     if(!me)return;
