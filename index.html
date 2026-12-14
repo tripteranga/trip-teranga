@@ -26,8 +26,16 @@ h1{font-size:21px;margin:0}h3{margin:14px 0 8px}
 .bnav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bnav button.on{background:rgba(31,122,63,.13);color:var(--ac)}
 .map.home{height:56vh;min-height:340px;margin:8px 0}
-.earn{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:500;background:#1d2a1f;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:7px 22px;font:inherit;font-weight:800;font-size:20px;line-height:1.1;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}.earn small{display:block;font-size:11px;font-weight:600;opacity:.75}
-.gobtn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:500;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:#1f7a3f;color:#fff;font:inherit;font-weight:800;font-size:30px;letter-spacing:1px;box-shadow:0 8px 22px rgba(0,0,0,.35)}.gobtn.stop{width:auto;height:auto;border-radius:999px;padding:13px 34px;background:#c0392b;font-size:19px}
+.map.req{height:calc(100vh - 250px);min-height:440px}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:1000;margin:0;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.sheet .top{display:flex;justify-content:space-between;align-items:center}.sheet .pill{display:inline-flex;gap:6px;align-items:center;background:#1d2a1f;color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.xbtn{width:44px;height:44px;border-radius:12px;background:var(--bd);border:0;font-size:22px;color:var(--tx);cursor:pointer}
+.rprice{font-size:38px;font-weight:800;letter-spacing:-1px;margin:6px 0 0}
+.rt{display:flex;gap:12px;border-top:1px solid var(--bd);margin-top:8px;padding-top:10px}.rail{display:flex;flex-direction:column;align-items:center;padding-top:5px}.rail .d{width:9px;height:9px;border-radius:50%;background:var(--tx)}.rail .sq{width:9px;height:9px;background:var(--ac)}.rail .ln{width:2px;flex:1;background:var(--tx);margin:3px 0}
+.rows b{display:block;font-size:16px}.rows span{display:block;color:var(--mut);font-size:15px;margin-bottom:10px}
+.rdot{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid #1d2a1f;box-sizing:border-box}.rsq{width:26px;height:26px;border-radius:6px;background:#1f7a3f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.earn{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:1000;background:#1d2a1f;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:7px 22px;font:inherit;font-weight:800;font-size:20px;line-height:1.1;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}.earn small{display:block;font-size:11px;font-weight:600;opacity:.75}
+.gobtn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:1000;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:#1f7a3f;color:#fff;font:inherit;font-weight:800;font-size:30px;letter-spacing:1px;box-shadow:0 8px 22px rgba(0,0,0,.35)}.gobtn.stop{width:auto;height:auto;border-radius:999px;padding:13px 34px;background:#c0392b;font-size:19px}
 .srch{text-align:center;font-weight:700;font-size:16px;margin:10px 0 2px}.dots i{font-style:normal;animation:dtb 1.2s infinite;opacity:.2}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dtb{0%,100%{opacity:.2}50%{opacity:1}}
 .sbar{height:3px;border-radius:3px;background:var(--bd);overflow:hidden;position:relative;margin:6px auto 10px;max-width:220px}.sbar:after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#1f7a3f;animation:sbm 1.4s infinite ease-in-out}@keyframes sbm{0%{left:-40%}100%{left:100%}}
 .hsearch{position:absolute;left:10px;right:10px;top:18px;z-index:500;width:calc(100% - 20px);background:#fff;color:#1d2a1f;border:0;border-radius:14px;padding:15px 16px;font:inherit;font-weight:700;font-size:16px;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.25)}
@@ -173,7 +181,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v18.suivi":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v19.demande":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -492,6 +500,12 @@ function initMap(){
   live.line=null;live.line2=null;live.dest=null;live.mlayer=null;live.fitted=false;
   var el=document.getElementById("map");
   if(!el||!window.L)return;
+  if(LD.mode==="drvreq"&&LD.c&&LD.dest){
+    var mq=L.map(el,{zoomControl:false}).setView([LD.c.lat,LD.c.lng],14);live.map=mq;baseMap(mq);
+    live.cm=L.marker([LD.c.lat,LD.c.lng],{icon:L.divIcon({html:'<div class="rdot"></div>',className:"",iconSize:[22,22],iconAnchor:[11,11]})}).addTo(mq);
+    L.marker([LD.dest.lat,LD.dest.lng],{icon:L.divIcon({html:'<div class="rsq"></div>',className:"",iconSize:[26,26],iconAnchor:[13,13]})}).addTo(mq);
+    if(LD.d)L.marker([LD.d.lat,LD.d.lng],{icon:mk("me")}).addTo(mq);
+    fitReq();reqRoute();return}
   var hm=LD.mode==="home",dh=LD.mode==="drvhome",cp=dh?(pos||hpos):hpos,ctr=(hm||dh)?(cp||{lat:12.5576,lng:-12.1747}):(LD.c||LD.d),m=L.map(el).setView([ctr.lat,ctr.lng],(hm||dh)&&!cp?12:15);
   live.map=m;baseMap(m);
   if(dh){if(cp)live.cm=L.marker([cp.lat,cp.lng],{icon:mk("me")}).addTo(m);return}
@@ -620,7 +634,7 @@ function startTrack(){
   return true;
 }
 function stopTrack(){
-  avail=false;
+  avail=false;ringOff();wakeOff();
   if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
   watchId=null;clearInterval(sendT);
   if(me)db.rpc("set_location",{p_lat:pos?pos.lat:0,p_lng:pos?pos.lng:0,p_available:false});
@@ -774,9 +788,11 @@ async function tiakFeed(){
   var Q=ok(await db.from("tiak_requests").select("*").gte("created_at",since).order("created_at",{ascending:true}));
   var PD=await parcelMap(Q.map(function(r){return r.id})),PYD=await payMap(Q.map(function(r){return r.id})),CMD=await catMap(Q.map(function(r){return r.id}));
   var mine=Q.filter(function(r){return r.mine&&["acceptee","arrivee","en_cours"].indexOf(r.status)>=0}),open=Q.filter(function(r){return !r.mine&&r.status==="demande"&&!(PD[r.id]&&PD[r.id].parcel_size==="gros"&&!(drv&&drv.vehicle==="voiture"))&&!(r.vehicle==="voiture"&&(CMD[r.id]||"standard")!==((drv&&drv.category)||"standard"))});
+  open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)});
+  var G={};if(open.length){try{(ok(await db.rpc("open_requests_geo",{p_ids:open.map(function(r){return r.id})}))||[]).forEach(function(g){G[g.ride_id]=g})}catch(e){}}
   var d0=new Date();d0.setHours(0,0,0,0);
   var gain=Q.filter(function(r){return r.mine&&r.status==="terminee"&&new Date(r.created_at)>=d0}).reduce(function(t,r){return t+Number(r.price||0)},0);
-  return {mine:mine,open:open,gain:gain,mineH:(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+(r.status==="acceptee"?mapHtml("driver",r):driverStatusLine(r))+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div><div class="meta">Paiement : '+payLabel(PYD[r.id])+(PD[r.id]?PAYC:"")+'</div>'+parcelLine(PD[r.id],1)+driverActions(r)+'</div>'}).join(""):'<div class="empty">Aucune course en cours.</div>'),openH:(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div><div class="meta">Paiement : '+payLabel(PYD[r.id])+(PD[r.id]?PAYC:"")+'</div>'+(r.vehicle==="voiture"&&CMD[r.id]&&CMD[r.id]!=="standard"?'<div class="meta">Catégorie : '+(CATN[CMD[r.id]]||"")+'</div>':"")+parcelLine(PD[r.id],0)+'<div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>')};
+  return {mine:mine,open:open,gain:gain,G:G,PD:PD,PYD:PYD,CMD:CMD,mineH:(mine.length?mine.map(function(r){return '<div class="card" style="border-color:var(--ac)">'+(r.status==="acceptee"?mapHtml("driver",r):driverStatusLine(r))+'<b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+'<div class="meta">'+esc(r.from_place)+" → "+esc(r.to_place)+" · "+fm(r.price)+'</div><div class="meta">Paiement : '+payLabel(PYD[r.id])+(PD[r.id]?PAYC:"")+'</div>'+parcelLine(PD[r.id],1)+driverActions(r)+'</div>'}).join(""):'<div class="empty">Aucune course en cours.</div>'),openH:(open.length?open.sort(function(a,b){return (a.km==null?99:a.km)-(b.km==null?99:b.km)}).map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+(r.km!=null?" · à "+r.km+" km":"")+'</div><div class="meta">Paiement : '+payLabel(PYD[r.id])+(PD[r.id]?PAYC:"")+'</div>'+(r.vehicle==="voiture"&&CMD[r.id]&&CMD[r.id]!=="standard"?'<div class="meta">Catégorie : '+(CATN[CMD[r.id]]||"")+'</div>':"")+parcelLine(PD[r.id],0)+'<div class="row"><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button></div></div>'}).join(""):'<div class="empty">Aucune demande pour le moment. Cette page se met à jour toute seule.</div>')};
 }
 async function tiakDriverView(){
   var Q=ok(await db.from("tiak_requests").select("*").order("created_at",{ascending:true}));
@@ -788,23 +804,77 @@ async function tiakDriverView(){
   if(done.length)h+="<h3>Dernières courses</h3>"+done.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
 }
-var DH={hasMine:false,nOpen:0};
+var RING={ac:null,t:null,on:false,muted:false,wl:null};
+function ringInit(){try{if(!RING.ac){var C=window.AudioContext||window.webkitAudioContext;if(C)RING.ac=new C()}if(RING.ac&&RING.ac.state==="suspended")RING.ac.resume()}catch(e){}}
+function beep(f,d,t0){var ac=RING.ac,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+0.02)}
+function ringBurst(){if(RING.muted)return;try{if(RING.ac){var t=RING.ac.currentTime;beep(880,.16,t);beep(880,.16,t+.26);beep(1175,.3,t+.52)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,300])}catch(e){}}
+function ringOn(){if(RING.on)return;RING.on=true;RING.muted=false;ringBurst();RING.t=setInterval(ringBurst,2600)}
+function ringOff(){RING.on=false;RING.muted=false;if(RING.t){clearInterval(RING.t);RING.t=null}}
+async function wakeOn(){try{if(navigator.wakeLock&&!RING.wl){RING.wl=await navigator.wakeLock.request("screen");RING.wl.addEventListener("release",function(){RING.wl=null})}}catch(e){}}
+function wakeOff(){try{if(RING.wl){RING.wl.release();RING.wl=null}}catch(e){}}
+function notifyReq(n){if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){r.showNotification("🏍️ Nouvelle course !",{body:n+" demande"+(n>1?"s":"")+" près de vous. Ouvrez Trip Teranga pour accepter.",tag:"trip-req",renotify:true,requireInteraction:true,vibrate:[300,100,300,100,300],icon:"icon-192.png"})}).catch(function(){})}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&typeof avail!=="undefined"&&avail)wakeOn()});
+var DH={hasMine:false,nOpen:0,sel:null,ids:[],lay:"home"};
+var RQC={};
+function pickReq(F){
+  var L2=F.open.filter(function(r){var g=F.G[r.id];return g&&g.from_lat!=null&&g.to_lat!=null});
+  if(!L2.length)return null;
+  DH.ids=L2.map(function(r){return r.id});
+  if(DH.ids.indexOf(DH.sel)<0)DH.sel=DH.ids[0];
+  var r=L2[DH.ids.indexOf(DH.sel)];
+  return {r:r,g:F.G[r.id],n:L2.length,i:DH.ids.indexOf(DH.sel)};
+}
+function layOf(RQ){return RQ?"req:"+RQ.r.id+":"+RQ.n:"home"}
+function reqSheet(F,RQ){
+  var r=RQ.r,g=RQ.g,pd=F.PD[r.id],cat=F.CMD[r.id]||"standard";
+  var typ=pd?"📦 Colicoli":(r.vehicle==="voiture"?"🚕 "+(CATN[cat]||"Voiture"):"🏍️ Tiak-Tiak");
+  var tp=r.km!=null?Math.max(1,Math.round(r.km/(r.vehicle==="voiture"?30:25)*60)):null;
+  var est=hav({lat:g.from_lat,lng:g.from_lng},{lat:g.to_lat,lng:g.to_lng})*1.3;
+  return '<div class="card sheet"><div class="top"><span class="pill">'+typ+'</span><button class="xbtn" data-act="rrefuse" data-id="'+r.id+'" aria-label="Refuser">✕</button></div>'
+   +'<div class="rprice">'+fm(r.price)+'</div><div class="meta">'+payLabel(F.PYD[r.id])+(pd?PAYC:"")+" · "+esc(r.client_name||"")+"</div>"
+   +'<div class="rt"><div class="rail"><i class="d"></i><i class="ln"></i><i class="sq"></i></div><div class="rows"><b>'+(r.km!=null?"à "+tp+" min ("+String(r.km).replace(".",",")+" km)":"Départ")+"</b><span>"+esc(r.from_place)+'</span><b id="tripline">Course d’environ '+est.toFixed(1).replace(".",",")+" km</b><span>"+esc(r.to_place)+"</span></div></div>"
+   +parcelLine(pd,0)
+   +'<button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button>'
+   +'<div class="row" style="justify-content:space-between;align-items:center">'+(RING.on&&!RING.muted?'<button class="lnk a" data-act="mute">🔕 Couper le son</button>':"<span></span>")+(RQ.n>1?'<button class="lnk a" data-act="rnext">Demande suivante ('+(RQ.i+1)+"/"+RQ.n+") ›</button>":"")+"</div></div>";
+}
+function fitReq(){
+  if(!live.map||LD.mode!=="drvreq"||!LD.c||!LD.dest)return;
+  var pts=[[LD.c.lat,LD.c.lng],[LD.dest.lat,LD.dest.lng]];if(LD.d)pts.push([LD.d.lat,LD.d.lng]);
+  var sh=document.querySelector(".sheet"),hh=sh?sh.offsetHeight:300;
+  try{live.map.fitBounds(pts,{paddingTopLeft:[34,76],paddingBottomRight:[34,hh+26],maxZoom:16})}catch(e){}
+}
+async function reqRoute(){
+  if(!LD.c||!LD.dest)return;
+  var key=LD.c.lat+","+LD.c.lng+";"+LD.dest.lat+","+LD.dest.lng,c=RQC[key];
+  if(!c){try{var j=await (await fetch("https://router.project-osrm.org/route/v1/driving/"+LD.c.lng+","+LD.c.lat+";"+LD.dest.lng+","+LD.dest.lat+"?overview=full&geometries=geojson")).json();var rt=j.routes&&j.routes[0];if(rt)c=RQC[key]={km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60)),pts:rt.geometry.coordinates.map(function(q){return [q[1],q[0]]})}}catch(e){}}
+  if(!c||LD.mode!=="drvreq"||!live.map)return;
+  if(live.rl){try{live.map.removeLayer(live.rl)}catch(e){}}
+  live.rl=L.polyline(c.pts,{color:"#1f7a3f",weight:6,opacity:.95}).addTo(live.map);
+  var t=document.getElementById("tripline");if(t)t.textContent="Course de "+c.min+" min ("+c.km.toFixed(1).replace(".",",")+" km)";
+}
+
 function isDrvHome(){return !!me&&mode==="chauffeur"&&!!drv&&drv.status==="ok"&&drv.kind==="tiak"}
-function feedHtmlOf(F){return F.open.length?"<h3>Demandes proches</h3>"+F.openH:""}
+function feedHtmlOf(F){return F.open.length?"<h3>Demandes proches</h3>"+F.openH+(RING.on&&!RING.muted?'<button class="btn sec" data-act="mute" style="margin-top:8px">🔕 Couper le son</button>':""):""}
 async function driverHomeView(){
   var F=await tiakFeed();
   if(F.mine.length&&!avail&&watchId==null){avail=true;if(!startTrack())avail=false}
   var fn=prof&&prof.name?String(prof.name).split(" ")[0]:"";
   var h='<div class="meta" style="margin:2px 0 0"><b style="font-size:18px;color:var(--tx)">Bienvenue'+(fn?", "+esc(fn):"")+' !</b></div>';
   DH.hasMine=F.mine.length>0;DH.nOpen=F.open.length;
+  if(avail&&!F.mine.length&&F.open.length)ringOn();else ringOff();
   if(F.mine.length){
     return h+'<div class="meta" style="margin-top:4px">Aujourd’hui : <b>'+fm(F.gain)+"</b></div><h3>Course en cours</h3>"+F.mineH;
+  }
+  var RQ=avail?pickReq(F):null;DH.lay=layOf(RQ);
+  if(RQ){
+    LD.wait=false;LD.mode="drvreq";LD.c={lat:RQ.g.from_lat,lng:RQ.g.from_lng};LD.dest={lat:RQ.g.to_lat,lng:RQ.g.to_lng};LD.d=pos||hpos||null;LD.route=null;LD.trip=null;LD.endTrip=false;
+    return h+'<div class="mapw"><div id="map" class="map req"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+fm(F.gain)+"</span></button>"+reqSheet(F,RQ)+'</div><div id="dfeed"></div>';
   }
   homeLocate(false);
   LD.wait=false;LD.mode="drvhome";LD.c=null;LD.d=null;LD.route=null;LD.dest=null;LD.trip=null;
   h+='<div class="mapw"><div id="map" class="map home"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+fm(F.gain)+'</span></button><button class="recb" data-recenter="1" aria-label="Ma position">⌖</button><button class="gobtn'+(avail?" stop":"")+'" data-act="avail">'+(avail?"STOP":"GO")+"</button></div>";
   if(avail){
-    h+='<div class="srch">Recherche de courses<span class="dots"><i>.</i><i>.</i><i>.</i></span></div><div class="sbar"></div>';
+    h+='<div class="srch">Recherche de courses<span class="dots"><i>.</i><i>.</i><i>.</i></span></div><div class="sbar"></div><div class="meta" style="text-align:center">🔔 Sonnerie active. Gardez l’application ouverte, écran allumé.</div>';
     if(/^⚠|refus|indispon|Délai/.test(locMsg))h+='<div class="meta" style="text-align:center">'+esc(locMsg)+"</div>";
   }else{
     h+='<div class="meta" style="text-align:center">Vous êtes hors ligne. Touchez <b>GO</b> pour recevoir des courses.</div>';
@@ -817,10 +887,13 @@ async function refreshDriverHome(){
   if(!avail)return;
   var F=await tiakFeed();
   if(F.mine.length)return render();
+  var RQ2=pickReq(F);
+  if(layOf(RQ2)!==DH.lay){if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length)}if(F.open.length)ringOn();else ringOff();DH.nOpen=F.open.length;return render()}
+  if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length);if(RING.on)ringBurst()}
+  if(F.open.length)ringOn();else ringOff();
+  DH.nOpen=F.open.length;
   var el=document.getElementById("dfeed");if(el)el.innerHTML=feedHtmlOf(F);
   var e2=document.getElementById("earn");if(e2)e2.textContent=fm(F.gain);
-  if(F.open.length>DH.nOpen&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}
-  DH.nOpen=F.open.length;
   if(pos&&live.cm)moveMarker(live.cm,pos.lat,pos.lng);
 }
 function heroView(){
@@ -1139,7 +1212,9 @@ async function act(a,id,el){
   if(a==="shrsend"){var u1=SHR[id];if(!u1)return;if(navigator.share){try{await navigator.share({title:"Mon trajet Trip Teranga",text:"Je suis en course avec Trip Teranga. Suis mon trajet en direct :",url:u1})}catch(e){}}else say("Utilisez « Copier le lien » ou WhatsApp.");return}
   if(a==="shrcopy"){var u2=SHR[id];if(!u2)return;try{await navigator.clipboard.writeText(u2);say("Lien copié.",1)}catch(e){say("Copie impossible : utilisez le bouton WhatsApp.")}return}
   if(a==="shrstop"){ok(await db.rpc("ride_share_stop",{p_id:+id}));delete SHR[id];say("Partage arrêté.",1);return}
-  if(a==="avail"){if(!avail){avail=true;if(!startTrack())avail=false}else stopTrack();return}
+  if(a==="mute"){RING.muted=true;return}
+  if(a==="rnext"){var ix=DH.ids.indexOf(DH.sel);DH.sel=DH.ids[(ix+1)%DH.ids.length];return}
+  if(a==="avail"){if(!avail){ringInit();avail=true;if(!startTrack())avail=false;else{wakeOn();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}}else stopTrack();return}
   if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say("Le client est prévenu de votre arrivée.",1);return}
   if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say("Course démarrée.",1);return}
   if(a==="rrefuse"){ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
@@ -1178,6 +1253,7 @@ async function act(a,id,el){
   if(a==="delcity"){ok(await db.from("cities").delete().eq("name",id));await audit("ville retirée : "+id);await load();return}
 }
 document.addEventListener("click",async function(e){
+  if(mode==="chauffeur")ringInit();
   if(e.target.closest("[data-recenter]")){recenter();return}
   var ap=e.target.closest("[data-app]");if(ap){try{localStorage.setItem("tt_maps",ap.dataset.app)}catch(er){}}
   var b=e.target.closest("[data-tab],[data-act]");if(!b)return;
