@@ -1,4 +1,4 @@
-var C="tt-v2",SHELL=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
+var C="tt-v5",SHELL=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(SHELL)}).catch(function(){}));
   self.skipWaiting();
@@ -17,5 +17,12 @@ self.addEventListener("fetch",function(e){
     return res;
   }).catch(function(){
     return caches.match(r).then(function(m){return m||caches.match("index.html")});
+  }));
+});
+self.addEventListener("notificationclick",function(e){
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(function(l){
+    for(var i=0;i<l.length;i++){if("focus" in l[i])return l[i].focus()}
+    return clients.openWindow("./");
   }));
 });

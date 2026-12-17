@@ -187,7 +187,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v20.etapes":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v22.local":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -648,6 +648,12 @@ function stopTrack(){
 var KDG={lat:12.5605,lng:-12.1747};
 var VILLES=[["Dakar",14.6928,-17.4467],["Pikine",14.7549,-17.3985],["Guédiawaye",14.7690,-17.4039],["Rufisque",14.7167,-17.2667],["Thiès",14.7910,-16.9359],["Mbour",14.4198,-16.9640],["Saly",14.4500,-17.0167],["Joal-Fadiouth",14.1667,-16.8333],["Touba",14.8500,-15.8833],["Mbacké",14.7903,-15.9083],["Diourbel",14.6550,-16.2314],["Tivaouane",14.9500,-16.8167],["Louga",15.6144,-16.2246],["Saint-Louis",16.0179,-16.4896],["Richard-Toll",16.4625,-15.7011],["Podor",16.6500,-14.9667],["Linguère",15.3944,-15.1181],["Matam",15.6559,-13.2554],["Bakel",14.9000,-12.4667],["Kaolack",14.1652,-16.0754],["Fatick",14.3390,-16.4111],["Kaffrine",14.1059,-15.5508],["Tambacounda",13.7707,-13.6673],["Vélingara",13.1500,-14.1167],["Kolda",12.8836,-14.9500],["Sédhiou",12.7081,-15.5569],["Ziguinchor",12.5681,-16.2719],["Bignona",12.8167,-16.2333],["Cap Skirring",12.3933,-16.7456],["Kédougou",12.5605,-12.1747],["Laminia",12.6407,-12.1099,1],["Bembou",12.8238,-11.8765,1],["Sabodala",13.16,-12.11,1],["Khossanto",13.133,-11.9701,1],["Saraya",12.8317,-11.7538,1],["Samékouta",12.6085,-12.1279,1]];
 function norm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+var LPK="tt_lp2",LPV=[];try{LPV=JSON.parse(localStorage.getItem(LPK)||"[]")}catch(e){LPV=[]}
+function lpSave(){try{localStorage.setItem(LPK,JSON.stringify(LPV.slice(0,800)))}catch(e){}}
+function lpAdd(p,pre){if(!p||p.lat==null||p.lng==null||!p.name||p.src==="populaire"&&false)return;var key=norm(p.name)+"|"+Math.round(p.lat*300)+"|"+Math.round(p.lng*300);for(var i=0;i<LPV.length;i++)if(LPV[i].k===key){LPV[i].t=Date.now();if(pre)LPV[i].pre=1;return}LPV.unshift({k:key,name:p.name,area:p.area||"",lat:+p.lat,lng:+p.lng,t:Date.now(),pre:pre?1:0});if(LPV.length>800){var keep=LPV.filter(function(x){return x.pre}),rest=LPV.filter(function(x){return !x.pre}).slice(0,Math.max(0,800-keep.length));LPV=keep.concat(rest)}}
+async function lpSync(){try{var P=ok(await db.from("places").select("name,area,lat,lng").eq("active",true).limit(600))||[];P.forEach(function(x){lpAdd(x,1)});lpSave()}catch(e){}}
+function lpFind(q,o){var n=norm(q);if(n.length<2)return[];var out=[];LPV.forEach(function(p){var nm=norm(p.name);if((nm+" "+norm(p.area)).indexOf(n)>=0)out.push({name:p.name,lat:p.lat,lng:p.lng,area:p.area||"Lieu déjà utilisé",km:o?Math.round(hav(o,{lat:p.lat,lng:p.lng})*10)/10:null,src:"local",_s:nm.indexOf(n)===0?0:1,_p:p.pre?0:1})});out.sort(function(a,b){return a._s-b._s||a._p-b._p||(a.km==null?99999:a.km)-(b.km==null?99999:b.km)});return out.slice(0,6)}
+setTimeout(lpSync,3000);window.addEventListener("online",function(){setTimeout(lpSync,1500)});
 function villeOf(q){var n=" "+norm(q)+" ",best=null;VILLES.forEach(function(v){var vn=norm(v[0]);if(n.indexOf(" "+vn+" ")>=0&&(!best||vn.length>norm(best[0]).length))best=v});return best}
 function inSN(o){return o&&o.lat>=12&&o.lat<=16.8&&o.lng>=-17.7&&o.lng<=-11.3}
 var CATS=[
@@ -668,8 +674,8 @@ var CATS=[
 function catOf(q){var t=String(q||"").toLowerCase();for(var i=0;i<CATS.length;i++)if(CATS[i].re.test(t))return CATS[i];return null}
 async function fetchT(u,ms,opt){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||6000);try{return await fetch(u,Object.assign({signal:c.signal},opt||{}))}finally{clearTimeout(t)}}
 async function osmNear(cat,q,o){
-  var body="[out:json][timeout:5];nwr"+cat.flt+"(around:4000,"+o.lat+","+o.lng+");out center 40;";
-  var r=await fetchT("https://overpass-api.de/api/interpreter",5000,{method:"POST",body:"data="+encodeURIComponent(body),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+  var body="[out:json][timeout:8];nwr"+cat.flt+"(around:4000,"+o.lat+","+o.lng+");out center 40;";
+  var r=await fetchT("https://overpass-api.de/api/interpreter",9000,{method:"POST",body:"data="+encodeURIComponent(body),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
   var j=await r.json(),out=[];
   (j.elements||[]).forEach(function(e){
     var la=e.lat!=null?e.lat:(e.center?e.center.lat:null),ln=e.lon!=null?e.lon:(e.center?e.center.lon:null);
@@ -683,7 +689,7 @@ async function osmNear(cat,q,o){
 }
 async function osmName(q,o){
   var u="https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=8&lang=fr&lat="+o.lat+"&lon="+o.lng+"&bbox=-17.6,12.2,-11.3,16.7";
-  var r=await fetchT(u,4500),j=await r.json(),out=[];
+  var r=await fetchT(u,10000),j=await r.json(),out=[];
   (j.features||[]).forEach(function(f){
     var pr=f.properties||{},g=f.geometry&&f.geometry.coordinates;if(!g)return;
     if(pr.countrycode&&pr.countrycode!=="SN")return;
@@ -719,22 +725,26 @@ async function suggest(k){
   try{
     var gm0=tf.mode!=="text",org=(gm0&&tf.lat!=null)?{lat:tf.lat,lng:tf.lng}:(LD.c||KDG);
     box.innerHTML='<div class="meta" style="padding:10px 12px">🔎 Recherche des lieux proches…</div>';box.style.display="block";
+    var slowT=setTimeout(function(){if(el.value.trim()===q&&box.querySelector&&box.textContent.indexOf("Recherche des lieux")>=0)box.innerHTML='<div class="meta" style="padding:10px 12px">⏳ Connexion lente… patientez quelques secondes. Si rien n’apparaît, c’est votre réseau mobile : essayez avec le Wi-Fi ou plus de signal.</div>'},3500);
     var pa=db.rpc("search_places",{q:q,p_lat:tf.lat==null?null:tf.lat,p_lng:tf.lat==null?null:tf.lng}).then(function(x){return ok(x)||[]}).catch(function(){return[]});
     var pb=osmSearch(q,org).catch(function(){return[]});
-    var ra=await pa;
-    if(el.value.trim()!==q)return;
-    var R=ra.slice(),seen={};
+    var loc=lpFind(q,org),R=loc.slice(),seen={};
     R.forEach(function(x){seen[String(x.name).toLowerCase()]=1});
     function paint(fin){
       SUG[k]=R.slice(0,10);
-      if(!SUG[k].length){if(!fin)return;box.innerHTML='<div class="meta" style="padding:10px 12px">❌ Aucun lieu trouvé pour « '+esc(q)+' ». Essayez un autre nom, un quartier, ou touchez la carte pour placer le point exact.</div>';box.style.display="block";return}
+      if(!SUG[k].length){if(!fin)return;box.innerHTML='<div class="meta" style="padding:10px 12px">❌ Aucun lieu trouvé pour « '+esc(q)+' ». Si votre connexion est lente, patientez et retapez, ou essayez avec le Wi-Fi. Sinon, essayez un autre nom ou un quartier.</div>';box.style.display="block";return}
       box.innerHTML=SUG[k].map(function(p,i){return '<button class="sg" data-act="pick" data-id="'+k+":"+i+'"><b>'+esc(p.name)+'</b><div class="meta">'+(p.src==="populaire"?"⭐ Lieu populaire":"📍 "+esc(p.area||"Lieu enregistré"))+(p.km!=null?" · "+(p.km<1?Math.round(p.km*1000)+" m":String(p.km).replace(".",",")+" km"):"")+"</div></button>"}).join("");
       box.style.display="block";
     }
     if(R.length)paint(false);
+    var ra=await pa;
+    if(el.value.trim()!==q)return;
+    if(ra.length){var s2={};ra.forEach(function(x){s2[String(x.name).toLowerCase()]=1});R=ra.concat(R.filter(function(x){return !s2[String(x.name).toLowerCase()]}));seen={};R.forEach(function(x){seen[String(x.name).toLowerCase()]=1});paint(false)}
     var rb=await pb;
+    clearTimeout(slowT);
     if(el.value.trim()!==q)return;
     rb.forEach(function(x){var kk=String(x.name).toLowerCase()+Math.round(x.lat*500);if(!seen[kk]&&!seen[String(x.name).toLowerCase()]){seen[kk]=1;R.push(x)}});
+    R.forEach(function(x){if(x.src!=="local")lpAdd(x)});lpSave();
     paint(true);
   }catch(e){box.style.display="none"}
 }
@@ -1155,6 +1165,7 @@ async function act(a,id,el){
   if(a==="pick"){
     var pr=id.split(":"),k2=pr[0],pk=(SUG[k2]||[])[+pr[1]];
     if(!pk)return;
+    lpAdd(pk);lpSave();
     if(k2==="to"){tf.to=pk.name;tf.dsrc="pick";await setDest(pk.lat,pk.lng)}
     else{tf.from=pk.name;tf.flat=pk.lat;tf.flng=pk.lng}
     SUG[k2]=[];return}
@@ -1202,7 +1213,7 @@ async function act(a,id,el){
     if(!gm3&&document.getElementById("tf"))tf.from=v("tf");
     if(tf.dlat==null){var pn1=parseLoc(tf.to);if(pn1&&!pn1.short)await applyPasted("to",pn1)}
     if(!gm3&&tf.flat==null){var pn2=parseLoc(tf.from);if(pn2&&!pn2.short)await applyPasted("from",pn2)}
-    if(tf.dlat==null){say("Choisissez la destination dans la liste proposée, ou touchez la carte. Une adresse écrite à la main n’est pas acceptée.");return}
+    if(tf.dlat==null){say("Choisissez la destination dans la liste qui s’affiche sous le champ. Une adresse écrite à la main n’est pas acceptée. Si la liste n’apparaît pas, votre connexion est lente : patientez quelques secondes ou essayez avec le Wi-Fi.");return}
     if(gm3&&!tf.lat){say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
     if(!gm3&&tf.flat==null){say("Choisissez votre lieu de départ dans la liste proposée.");return}
     if(kindOrder==="colis"&&!colisOk())return;
@@ -1211,7 +1222,7 @@ async function act(a,id,el){
   if(a==="back"){ostep="addr";live.fitted=false;return}
   if(a==="ask"){
     var gm2=tf.mode!=="text",t2=tf.to||"";
-    if(tf.dlat==null){ostep="addr";say("Choisissez la destination dans la liste proposée, ou touchez la carte.");return}
+    if(tf.dlat==null){ostep="addr";say("Choisissez la destination dans la liste qui s’affiche sous le champ. Si elle n’apparaît pas, votre connexion est lente : patientez ou essayez avec le Wi-Fi.");return}
     if(gm2&&!tf.lat){ostep="addr";say("Position non disponible. Autorisez la localisation, ou choisissez « Un autre lieu ».");return}
     if(!gm2&&tf.flat==null){ostep="addr";say("Choisissez votre lieu de départ dans la liste proposée.");return}
     if(kindOrder==="colis"&&!colisOk()){ostep="addr";return}
