@@ -111,6 +111,22 @@ body.wel{max-width:none;padding:0;background:#135230}
 .leaflet-tooltip.bub{background:#111;color:#fff;border:0;border-radius:18px;padding:10px 14px;font-size:14px;font-weight:600;white-space:normal;width:210px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .leaflet-tooltip-top.bub:before{border-top-color:#111}
 .leaflet-container{background:#eef0f6}
+#rqo{position:fixed;inset:0;z-index:300;background:rgba(8,16,10,.6);display:flex;align-items:flex-end;justify-content:center}
+#rqo .sh{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:rqup .25s ease-out}
+@keyframes rqup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes rqpulse{0%,100%{opacity:1}50%{opacity:.45}}
+#rqo .rqh{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ac)}
+#rqo .rqh b{animation:rqpulse 1s infinite;font-size:16px}
+#rqo .rqh span{color:var(--mut);font-weight:700}
+#rqo .rqp{font-size:42px;font-weight:800;color:var(--tx);margin:6px 0 2px;letter-spacing:-.5px}
+#rqo .rqs{font-size:14px;color:var(--mut);margin:2px 0 10px}
+#rqo .rqr{border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:10px 0;margin:8px 0 10px;font-size:15px;color:var(--tx)}
+#rqo .rqr div{display:flex;align-items:flex-start;gap:10px;padding:4px 0}
+#rqo .rqr i{flex:0 0 10px;height:10px;margin-top:5px;border-radius:50%;background:var(--ac)}
+#rqo .rqr i.d{border-radius:2px;background:var(--tx)}
+#rqo .btn{font-size:19px;padding:16px}
+#rqo .rqb{gap:8px;margin-top:8px}
+#rqo .lnk{display:block;margin:10px auto 0;text-align:center}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -187,7 +203,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v23.carte":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v25.sonnerie":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -643,7 +659,7 @@ function startTrack(){
   return true;
 }
 function stopTrack(){
-  avail=false;ringOff();wakeOff();
+  avail=false;ringOff();rqoHide();wakeOff();
   if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
   watchId=null;clearInterval(sendT);
   if(me)db.rpc("set_location",{p_lat:pos?pos.lat:0,p_lng:pos?pos.lng:0,p_available:false});
@@ -823,16 +839,37 @@ async function tiakDriverView(){
   if(done.length)h+="<h3>Dernières courses</h3>"+done.map(function(r){return '<div class="card"><b>'+esc(r.from_place)+" → "+esc(r.to_place)+'</b><div class="meta">'+esc(r.client_name)+" · "+fm(r.price)+"</div></div>"}).join("");
   return h;
 }
-var RING={ac:null,t:null,on:false,muted:false,wl:null};
-function ringInit(){try{if(!RING.ac){var C=window.AudioContext||window.webkitAudioContext;if(C)RING.ac=new C()}if(RING.ac&&RING.ac.state==="suspended")RING.ac.resume()}catch(e){}}
+var RING={ac:null,t:null,on:false,muted:false,wl:null,au:null,unl:false,playing:false};
+function mkWav(){var sr=22050,n=Math.floor(sr*2.6),b=new Uint8Array(44+n*2),dv=new DataView(b.buffer);
+  function w(o,t){for(var i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))}
+  w(0,"RIFF");dv.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,n*2,true);
+  var B=[[880,0,.16],[880,.26,.16],[1175,.52,.3]];
+  for(var i=0;i<n;i++){var t=i/sr,v=0;for(var k=0;k<B.length;k++){var f=B[k][0],s0=B[k][1],d=B[k][2];if(t>=s0&&t<s0+d){var env=Math.min(1,(t-s0)/.01,(s0+d-t)/.02);var ph=Math.sin(2*Math.PI*f*t);v=(ph>=0?1:-1)*.55*env+ph*.35*env}}
+    dv.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32000,true)}
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function ringUnlock(){if(RING.unl)return;try{try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  var a=new Audio(mkWav());a.loop=true;a.preload="auto";a.setAttribute("playsinline","");a.muted=true;RING.au=a;
+  var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;RING.unl=true}).catch(function(){RING.au=null});else{a.pause();a.muted=false;RING.unl=true}}catch(e){RING.au=null}}
+function ringAu(){if(RING.muted||!RING.au||!RING.unl)return;try{RING.au.muted=false;var p=RING.au.play();if(p&&p.then)p.then(function(){RING.playing=true}).catch(function(){RING.playing=false});else RING.playing=true}catch(e){RING.playing=false}}
+function ringAuStop(){RING.playing=false;try{if(RING.au){RING.au.pause();RING.au.currentTime=0}}catch(e){}}
+function ringInit(){ringUnlock();try{if(!RING.ac){var C=window.AudioContext||window.webkitAudioContext;if(C)RING.ac=new C()}if(RING.ac&&RING.ac.state==="suspended")RING.ac.resume()}catch(e){}}
 function beep(f,d,t0){var ac=RING.ac,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+0.02)}
-function ringBurst(){if(RING.muted)return;try{if(RING.ac){var t=RING.ac.currentTime;beep(880,.16,t);beep(880,.16,t+.26);beep(1175,.3,t+.52)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,300])}catch(e){}}
-function ringOn(){if(RING.on)return;RING.on=true;RING.muted=false;ringBurst();RING.t=setInterval(ringBurst,2600)}
-function ringOff(){RING.on=false;RING.muted=false;if(RING.t){clearInterval(RING.t);RING.t=null}}
+function ringBurst(){if(RING.muted)return;try{if(RING.ac&&!RING.playing){var t=RING.ac.currentTime;beep(880,.16,t);beep(880,.16,t+.26);beep(1175,.3,t+.52)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,300])}catch(e){}}
+function ringOn(){if(RING.on)return;RING.on=true;RING.muted=false;ringAu();ringBurst();RING.t=setInterval(ringBurst,2600)}
+function ringOff(){RING.on=false;RING.muted=false;ringAuStop();if(RING.t){clearInterval(RING.t);RING.t=null}}
 async function wakeOn(){try{if(navigator.wakeLock&&!RING.wl){RING.wl=await navigator.wakeLock.request("screen");RING.wl.addEventListener("release",function(){RING.wl=null})}}catch(e){}}
 function wakeOff(){try{if(RING.wl){RING.wl.release();RING.wl=null}}catch(e){}}
 function notifyReq(n){if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){r.showNotification("🏍️ Nouvelle course !",{body:n+" demande"+(n>1?"s":"")+" près de vous. Ouvrez Trip Teranga pour accepter.",tag:"trip-req",renotify:true,requireInteraction:true,vibrate:[300,100,300,100,300],icon:"icon-192.png"})}).catch(function(){})}
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&typeof avail!=="undefined"&&avail)wakeOn()});
+var RQO={i:0,F:null,id:null};
+function rqoHide(){var e=document.getElementById("rqo");if(e&&e.parentNode)e.parentNode.removeChild(e);RQO.id=null}
+function rqoShow(F){RQO.F=F;if(!avail||F.mine.length||!F.open.length){rqoHide();return}
+  var n=F.open.length;if(RQO.i>=n)RQO.i=0;var r=F.open[RQO.i];
+  var e=document.getElementById("rqo");var sig=r.id+"|"+n+"|"+(RING.on&&!RING.muted?1:0);
+  if(e&&e.dataset.sig===sig)return;
+  var h='<div class="sh"><div class="rqh"><b>🔔 Nouvelle course</b>'+""+'</div><div class="rqp">'+fm(r.price)+'</div><div class="rqs">'+(r.km!=null?"À "+r.km+" km de vous · ":"")+esc(r.client_name||"")+'</div><div class="rqr"><div><i></i><span>'+esc(r.from_place||"Position du client")+'</span></div><div><i class="d"></i><span>'+esc(r.to_place||"Destination")+'</span></div></div><div class="rqs">'+(F.PD&&F.PD[r.id]?"📦 Colis · ":r.vehicle==="voiture"?"🚕 Voiture · ":"🏍️ Tiak-Tiak · ")+"Paiement : "+payLabel(F.PYD&&F.PYD[r.id])+'</div><button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button><div class="row rqb"><button class="btn sec" data-act="rrefuse" data-id="'+r.id+'">Refuser</button>'+""+"</div>"+(RING.on&&!RING.muted?'<button class="lnk a" data-act="mute">🔕 Couper le son</button>':"")+"</div>";
+  if(!e){e=document.createElement("div");e.id="rqo";document.body.appendChild(e)}
+  e.innerHTML=h;e.dataset.sig=sig;RQO.id=r.id}
 var DH={hasMine:false,nOpen:0,sel:null,ids:[],lay:"home"};
 var RQC={};
 function pickReq(F){
@@ -890,6 +927,7 @@ async function driverHomeView(){
   var h='<div class="meta" style="margin:2px 0 0"><b style="font-size:18px;color:var(--tx)">Bienvenue'+(fn?", "+esc(fn):"")+' !</b></div>';
   DH.hasMine=F.mine.length>0;DH.nOpen=F.open.length;
   if(avail&&!F.mine.length&&F.open.length)ringOn();else ringOff();
+  rqoShow(F);
   if(F.mine.length){
     return h+'<div class="meta" style="margin-top:4px">Aujourd’hui : <b>'+fm(F.gain)+"</b></div><h3>Course en cours</h3>"+F.mineH;
   }
@@ -914,11 +952,12 @@ async function refreshDriverHome(){
   if(DH.hasMine){if(document.getElementById("map"))await refreshLive();else await render();return}
   if(!avail)return;
   var F=await tiakFeed();
-  if(F.mine.length)return render();
+  if(F.mine.length){rqoHide();return render()}
   var RQ2=pickReq(F);
-  if(layOf(RQ2)!==DH.lay){if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length)}if(F.open.length)ringOn();else ringOff();DH.nOpen=F.open.length;return render()}
-  if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length);if(RING.on)ringBurst()}
+  if(layOf(RQ2)!==DH.lay){if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length)}if(F.open.length)ringOn();else ringOff();rqoShow(F);DH.nOpen=F.open.length;return render()}
+  if(F.open.length>DH.nOpen){RING.muted=false;notifyReq(F.open.length);if(RING.on){ringAu();ringBurst()}}
   if(F.open.length)ringOn();else ringOff();
+  rqoShow(F);
   DH.nOpen=F.open.length;
   var el=document.getElementById("dfeed");if(el)el.innerHTML=feedHtmlOf(F);
   var e2=document.getElementById("earn");if(e2)e2.textContent=fm(F.gain);
@@ -1243,14 +1282,14 @@ async function act(a,id,el){
   if(a==="shrsend"){var u1=SHR[id];if(!u1)return;if(navigator.share){try{await navigator.share({title:"Mon trajet Trip Teranga",text:"Je suis en course avec Trip Teranga. Suis mon trajet en direct :",url:u1})}catch(e){}}else say("Utilisez « Copier le lien » ou WhatsApp.");return}
   if(a==="shrcopy"){var u2=SHR[id];if(!u2)return;try{await navigator.clipboard.writeText(u2);say("Lien copié.",1)}catch(e){say("Copie impossible : utilisez le bouton WhatsApp.")}return}
   if(a==="shrstop"){ok(await db.rpc("ride_share_stop",{p_id:+id}));delete SHR[id];say("Partage arrêté.",1);return}
-  if(a==="mute"){RING.muted=true;return}
+  if(a==="mute"){RING.muted=true;ringAuStop();if(RQO.F)rqoShow(RQO.F);return}
   if(a==="rnext"){var ix=DH.ids.indexOf(DH.sel);DH.sel=DH.ids[(ix+1)%DH.ids.length];return}
   if(a==="avail"){if(!avail){ringInit();avail=true;if(!startTrack())avail=false;else{wakeOn();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}}else stopTrack();return}
   if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say("Le client est prévenu de votre arrivée.",1);return}
   if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say("Course démarrée.",1);return}
-  if(a==="rrefuse"){ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
+  if(a==="rrefuse"){rqoHide();ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
   if(a==="rcancel"){ok(await db.rpc("cancel_ride",{p_id:+id}));say("Course annulée.",1);return}
-  if(a==="racc"){var okk=ok(await db.rpc("accept_ride",{p_id:+id}));say(okk?"Course acceptée.":"Cette course a déjà été prise.",!!okk);return}
+  if(a==="racc"){rqoHide();var okk=ok(await db.rpc("accept_ride",{p_id:+id}));say(okk?"Course acceptée.":"Cette course a déjà été prise.",!!okk);return}
   if(a==="rdcancel"){if(!confirm("Annuler cette course ? Elle sera proposée à un autre conducteur."))return;var rc=ok(await db.rpc("driver_cancel_ride",{p_id:+id}));say(rc?"Course annulée : elle est proposée à un autre conducteur.":"Impossible d’annuler : la course est déjà en cours ou terminée.",!!rc);return}
   if(a==="rfin"){ok(await db.rpc("finish_ride",{p_id:+id}));say("Course terminée.",1);return}
   if(a==="pick"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour réserver.");return}sel=TC[id];return}
