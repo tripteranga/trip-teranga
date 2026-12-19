@@ -22,7 +22,7 @@ h1{font-size:21px;margin:0}h3{margin:14px 0 8px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 10px}
 .bnav{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none;z-index:60}
 .bnav .bn{pointer-events:auto;display:flex;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
-.bnav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 20px;border-radius:999px;font:inherit;font-size:12px;font-weight:700;min-width:88px;cursor:pointer}
+.bnav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 12px;border-radius:999px;font:inherit;font-size:12px;font-weight:700;min-width:72px;cursor:pointer}
 .bnav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bnav button.on{background:rgba(31,122,63,.13);color:var(--ac)}
 .map.home{height:56vh;min-height:340px;margin:8px 0}
@@ -128,6 +128,15 @@ body.wel{max-width:none;padding:0;background:#135230}
 #rqo .rqb{gap:8px;margin-top:8px}
 #rqo .lnk{display:block;margin:10px auto 0;text-align:center}
 .eye{position:absolute;right:12px;top:14px;z-index:1000;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:#1d2a1f;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.aide{margin:14px 0 4px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:0}
+.aide summary{list-style:none;cursor:pointer;padding:13px 16px;font-weight:800;font-size:16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center}
+.aide summary::-webkit-details-marker{display:none}
+.aide summary:after{content:"›";font-size:22px;color:var(--mut);transition:transform .2s}
+.aide[open] summary:after{transform:rotate(90deg)}
+.aide .ab{padding:0 16px 14px}
+.aide .ab p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.aide .ab a{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--bd);border-radius:12px;color:var(--tx);text-decoration:none;font-weight:700;font-size:15px;background:var(--bg)}
+.aide .ab a small{display:block;font-weight:400;color:var(--mut);font-size:13px}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -196,15 +205,16 @@ function nav(){
   return '<div class="tabs">'+t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
 }
 function bnavHtml(){
-  var g=tab==="home"?"home":(tab==="profile"||tab==="admin"||tab==="owner")?"profile":"services";
+  var g=tab==="home"?"home":tab==="help"?"help":(tab==="profile"||tab==="admin"||tab==="owner")?"profile":"services";
   var it=[["home","Accueil",'<svg viewBox="0 0 24 24"><path d="M3 11l9-7.5L21 11"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>'],
     ["services","Services",'<svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="19" r="1.2"/><circle cx="12" cy="19" r="1.2"/><circle cx="19" cy="19" r="1.2"/></svg>'],
-    ["profile","Profil",'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>']];
+    ["profile","Profil",'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>'],
+    ["help","Aide",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8"/><circle cx="12" cy="17" r=".6"/></svg>']];
   return '<div class="bn">'+it.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(g===x[0]?"on":"")+'" aria-label="'+x[1]+'">'+x[2]+"<span>"+x[1]+"</span></button>"}).join("")+"</div>";
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v26.itineraire":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v28.aide":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -216,11 +226,13 @@ async function render(){
   initPlacesMap();
   initTextMap();updateInfo();
 }
+function helpView(){return '<h3 style="margin-top:6px">Aide</h3><div class="aide"><div class="ab" style="padding-top:14px"><p>Un problème ? Une question ? Contactez-nous, nous vous répondons vite.</p><a href="https://wa.me/221775798091?text='+encodeURIComponent("Bonjour Trip Teranga, j’ai besoin d’aide.")+'" target="_blank" rel="noopener"><span>💬</span><span>Nous contacter par WhatsApp<small>+221 77 579 80 91</small></span></a><a href="mailto:contact@tripteranga.com"><span>✉️</span><span>Nous contacter par mail<small>contact@tripteranga.com</small></span></a></div></div>'}
 async function view(){
   if(SHARE)return shareView();
   if(tab==="home")return isDrvHome()?driverHomeView():homeView();
   if(tab==="auth"&&!me)return authView();
   if(tab!=="trips"&&!me)return authView();
+  if(tab==="help")return helpView();
   if(tab==="services")return servicesView();
   if(tab==="profile")return profView();
   if(tab==="trips")return tripsView();
