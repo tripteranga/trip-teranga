@@ -111,7 +111,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .leaflet-tooltip.bub{background:#111;color:#fff;border:0;border-radius:18px;padding:10px 14px;font-size:14px;font-weight:600;white-space:normal;width:210px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .leaflet-tooltip-top.bub:before{border-top-color:#111}
 .leaflet-container{background:#eef0f6}
-#rqo{position:fixed;inset:0;z-index:300;background:rgba(8,16,10,.6);display:flex;align-items:flex-end;justify-content:center}
+#rqo{position:fixed;inset:0;z-index:5000;background:rgba(8,16,10,.6);display:flex;align-items:flex-end;justify-content:center}
 #rqo .sh{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:rqup .25s ease-out}
 @keyframes rqup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rqpulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -127,6 +127,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 #rqo .btn{font-size:19px;padding:16px}
 #rqo .rqb{gap:8px;margin-top:8px}
 #rqo .lnk{display:block;margin:10px auto 0;text-align:center}
+.eye{position:absolute;right:12px;top:14px;z-index:1000;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:#1d2a1f;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -203,7 +204,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v25.sonnerie":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v26.itineraire":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -861,9 +862,13 @@ async function wakeOn(){try{if(navigator.wakeLock&&!RING.wl){RING.wl=await navig
 function wakeOff(){try{if(RING.wl){RING.wl.release();RING.wl=null}}catch(e){}}
 function notifyReq(n){if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){r.showNotification("🏍️ Nouvelle course !",{body:n+" demande"+(n>1?"s":"")+" près de vous. Ouvrez Trip Teranga pour accepter.",tag:"trip-req",renotify:true,requireInteraction:true,vibrate:[300,100,300,100,300],icon:"icon-192.png"})}).catch(function(){})}
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&typeof avail!=="undefined"&&avail)wakeOn()});
+var HIDE=false;try{HIDE=localStorage.getItem("tt_hide")==="1"}catch(e){}
+function earnTxt(v){return HIDE?"•••• FCFA":fm(v)}
+function eyeBtn(){return '<button class="eye" data-act="eye" aria-label="Masquer ou afficher mes gains">'+(HIDE?"🙈":"👁")+"</button>"}
 var RQO={i:0,F:null,id:null};
 function rqoHide(){var e=document.getElementById("rqo");if(e&&e.parentNode)e.parentNode.removeChild(e);RQO.id=null}
 function rqoShow(F){RQO.F=F;if(!avail||F.mine.length||!F.open.length){rqoHide();return}
+  if(F.open.some(function(r){var g=F.G&&F.G[r.id];return g&&g.from_lat!=null&&g.to_lat!=null})){rqoHide();return}
   var n=F.open.length;if(RQO.i>=n)RQO.i=0;var r=F.open[RQO.i];
   var e=document.getElementById("rqo");var sig=r.id+"|"+n+"|"+(RING.on&&!RING.muted?1:0);
   if(e&&e.dataset.sig===sig)return;
@@ -900,7 +905,7 @@ function reqSheet(F,RQ){
    +'<div class="pk1"><i>1 · PRISE EN CHARGE</i><b>'+esc(r.from_place)+"</b><span>"+(r.km!=null?"À <b>"+tp+" min ("+String(r.km).replace(".",",")+" km)</b> de vous":"Départ")+'</span></div><div class="pk2"><i>PUIS DESTINATION</i><b>'+esc(r.to_place)+'</b><span id="tripline">Course d’environ '+est.toFixed(1).replace(".",",")+" km</span></div>"
    +parcelLine(pd,0)
    +'<button class="btn" data-act="racc" data-id="'+r.id+'">Accepter</button>'
-   +'<div class="row" style="justify-content:space-between;align-items:center">'+(RING.on&&!RING.muted?'<button class="lnk a" data-act="mute">🔕 Couper le son</button>':"<span></span>")+(RQ.n>1?'<button class="lnk a" data-act="rnext">Demande suivante ('+(RQ.i+1)+"/"+RQ.n+") ›</button>":"")+"</div></div>";
+   +'<div class="row" style="justify-content:space-between;align-items:center">'+(RING.on&&!RING.muted?'<button class="lnk a" data-act="mute">🔕 Couper le son</button>':"<span></span>")+"</div></div>";
 }
 function fitReq(){
   if(!live.map||LD.mode!=="drvreq"||!LD.c||!LD.dest)return;
@@ -929,16 +934,16 @@ async function driverHomeView(){
   if(avail&&!F.mine.length&&F.open.length)ringOn();else ringOff();
   rqoShow(F);
   if(F.mine.length){
-    return h+'<div class="meta" style="margin-top:4px">Aujourd’hui : <b>'+fm(F.gain)+"</b></div><h3>Course en cours</h3>"+F.mineH;
+    return h+'<div class="meta" style="margin-top:4px">Aujourd’hui : <b>'+earnTxt(F.gain)+"</b></div><h3>Course en cours</h3>"+F.mineH;
   }
   var RQ=avail?pickReq(F):null;DH.lay=layOf(RQ);
   if(RQ){
     LD.wait=false;LD.mode="drvreq";LD.c={lat:RQ.g.from_lat,lng:RQ.g.from_lng};LD.dest={lat:RQ.g.to_lat,lng:RQ.g.to_lng};LD.d=pos||hpos||null;LD.route=null;LD.trip=null;LD.endTrip=false;
-    return h+'<div class="mapw"><div id="map" class="map req"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+fm(F.gain)+"</span></button>"+reqSheet(F,RQ)+'</div><div id="dfeed"></div>';
+    return h+'<div class="mapw"><div id="map" class="map req"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+earnTxt(F.gain)+"</span></button>"+eyeBtn()+reqSheet(F,RQ)+'</div><div id="dfeed"></div>';
   }
   homeLocate(false);
   LD.wait=false;LD.mode="drvhome";LD.c=null;LD.d=null;LD.route=null;LD.dest=null;LD.trip=null;
-  h+='<div class="mapw"><div id="map" class="map home"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+fm(F.gain)+'</span></button><button class="recb" data-recenter="1" aria-label="Ma position">⌖</button><button class="gobtn'+(avail?" stop":"")+'" data-act="avail">'+(avail?"STOP":"GO")+"</button></div>";
+  h+='<div class="mapw"><div id="map" class="map home"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+earnTxt(F.gain)+'</span></button>'+eyeBtn()+'<button class="recb" data-recenter="1" aria-label="Ma position">⌖</button><button class="gobtn'+(avail?" stop":"")+'" data-act="avail">'+(avail?"STOP":"GO")+"</button></div>";
   if(avail){
     h+='<div class="srch">Recherche de courses<span class="dots"><i>.</i><i>.</i><i>.</i></span></div><div class="sbar"></div><div class="meta" style="text-align:center">🔔 Sonnerie active. Gardez l’application ouverte, écran allumé.</div>';
     if(/^⚠|refus|indispon|Délai/.test(locMsg))h+='<div class="meta" style="text-align:center">'+esc(locMsg)+"</div>";
@@ -960,7 +965,7 @@ async function refreshDriverHome(){
   rqoShow(F);
   DH.nOpen=F.open.length;
   var el=document.getElementById("dfeed");if(el)el.innerHTML=feedHtmlOf(F);
-  var e2=document.getElementById("earn");if(e2)e2.textContent=fm(F.gain);
+  var e2=document.getElementById("earn");if(e2)e2.textContent=earnTxt(F.gain);
   if(pos&&live.cm)moveMarker(live.cm,pos.lat,pos.lng);
 }
 function heroView(){
@@ -1282,6 +1287,7 @@ async function act(a,id,el){
   if(a==="shrsend"){var u1=SHR[id];if(!u1)return;if(navigator.share){try{await navigator.share({title:"Mon trajet Trip Teranga",text:"Je suis en course avec Trip Teranga. Suis mon trajet en direct :",url:u1})}catch(e){}}else say("Utilisez « Copier le lien » ou WhatsApp.");return}
   if(a==="shrcopy"){var u2=SHR[id];if(!u2)return;try{await navigator.clipboard.writeText(u2);say("Lien copié.",1)}catch(e){say("Copie impossible : utilisez le bouton WhatsApp.")}return}
   if(a==="shrstop"){ok(await db.rpc("ride_share_stop",{p_id:+id}));delete SHR[id];say("Partage arrêté.",1);return}
+  if(a==="eye"){HIDE=!HIDE;try{localStorage.setItem("tt_hide",HIDE?"1":"0")}catch(e){}return}
   if(a==="mute"){RING.muted=true;ringAuStop();if(RQO.F)rqoShow(RQO.F);return}
   if(a==="rnext"){var ix=DH.ids.indexOf(DH.sel);DH.sel=DH.ids[(ix+1)%DH.ids.length];return}
   if(a==="avail"){if(!avail){ringInit();avail=true;if(!startTrack())avail=false;else{wakeOn();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}}else stopTrack();return}
