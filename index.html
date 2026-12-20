@@ -215,7 +215,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v31.equipe":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v32.securite":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -1347,7 +1347,7 @@ async function act(a,id,el){
     var rows=[{driver_id:me.id,from_city:v("df"),to_city:v("dto"),depart_at:new Date(v("dd")).toISOString(),seats:+v("ds"),price:+v("dp")}];
     if(document.getElementById("dr").checked)rows.push({driver_id:me.id,from_city:v("dto"),to_city:v("df"),depart_at:new Date(v("rd")).toISOString(),seats:+v("ds"),price:+v("rp"),is_return:true});
     ok(await db.from("trips").insert(rows));say("Trajet publié.",1);return}
-  if(a==="findu"){var t=v("sq").replace(/[%,()]/g,"");if(!t){UF=null;return}UF=ok(await db.from("profiles").select(prof&&prof.role==="patron"?"name,phone,recovery_word,created_at":"name,phone,created_at").or("name.ilike.%"+t+"%,phone.ilike.%"+t+"%").limit(10));return}
+  if(a==="findu"){var t=v("sq").replace(/[%,()]/g,"");if(!t){UF=null;return}UF=ok(await db.rpc("find_users",{p_q:t}));return}
   if(a==="dcat"){ok(await db.from("drivers").update({category:el.dataset.c}).eq("id",id));await audit("a mis le chauffeur "+id.slice(0,8)+" en catégorie "+el.dataset.c);return}
   if(a==="vd"||a==="rd"){ok(await db.from("drivers").update({status:a==="vd"?"ok":"refuse"}).eq("id",id));await audit((a==="vd"?"a validé":"a refusé ou révoqué")+" le chauffeur "+id.slice(0,8));return}
   if(a==="susp"){var s2=el.dataset.s==="1";ok(await db.from("trips").update({suspended:!s2}).eq("id",id));await audit((s2?"a réactivé":"a suspendu")+" le trajet "+id);return}
