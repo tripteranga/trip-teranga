@@ -113,6 +113,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .sw{width:46px;height:26px;border-radius:99px;background:#cfd6cc;position:relative;flex:none;border:0;padding:0;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--ac)}.sw.on:after{left:23px}
 .st{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;display:inline-block}.st.w{background:#fdecc8;color:#7a5200}.st.g{background:#dff1e3;color:#17612f}.st.r{background:#f8dcd9;color:#a63227}
 .wbn{background:#fdecc8;color:#7a5200;border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
+.sosb{background:#c62828;color:#fff;border:0;border-radius:14px;width:100%;padding:14px;font:inherit;font-weight:800;font-size:17px;margin-top:10px;cursor:pointer}.sosp{border:2px solid #c62828;border-radius:16px;padding:12px;margin-top:10px;background:#fff}.sosp a.btn{display:block;text-align:center;text-decoration:none;margin-top:8px}.sosp a.red{background:#c62828;color:#fff}
 .mapw{position:relative}
 .map.sm{height:190px}.kmp{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;z-index:500;background:#fff;color:#1d2a1f;border-radius:999px;padding:4px 14px;font-weight:800;font-size:13px;box-shadow:0 3px 12px rgba(0,0,0,.25)}.kmp:empty{display:none}
 .mapw .map{margin:10px 0}
@@ -178,7 +179,7 @@ var dbs=db;if(SHARE){try{dbs=supabase.createClient(SB_URL,SB_KEY,{auth:{persistS
   setTimeout(function(){shErr("Le chargement est trop long. Vérifiez votre connexion.")},12000)}
 function rpcT(p){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},9000)})])}
 var SHR={};
-var UF=null,me=null,prof=null,drv=null,rest=null,MED={},RV={},RQF=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
+var SOSO={},SOSP=null,UF=null,me=null,prof=null,drv=null,rest=null,MED={},RV={},RQF=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
 function say(t,good){note={t:t,g:!!good}}
 function setMode(){try{localStorage.setItem("tt_mode",mode)}catch(e){}}
 var deferredPrompt=null;
@@ -234,7 +235,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v36.faim":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v37.sos":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -667,7 +668,8 @@ function searchUrl(t){
 function driverStatusLine(r){
   return r.status==="arrivee"?'<div class="meta"><b>📍 Vous êtes arrivé chez le client.</b></div>':'<div class="meta"><b>🏍️ Course en cours</b></div>';
 }
-function driverActions(r){
+function driverActions(r){return driverActions0(r)+sosBox(r,"driver")}
+function driverActions0(r){
   if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   var dn=r.to_lat!=null?goBtns(r.to_lat,r.to_lng,"Vers la destination"):"";
@@ -836,7 +838,7 @@ async function tiakView(){
     LD.rid=cur.id;
     h+=(LD.c?'<div class="mapw"><div id="map" class="map tall"></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>':"")+'<div class="card"><b>⏳ '+(pcur?"Recherche d’un livreur…":"Recherche d’un conducteur…")+'</b><div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(pcur?PAYC:"")+'</div>'+parcelLine(pcur,1)+'<div class="meta" id="wmsg">'+(LD.c?"Les "+(LD.veh==="voiture"?"voitures":"Tiak-Tiak")+" disponibles autour de vous sont affichés sur la carte.":"")+'</div><div class="meta">Cette page se met à jour toute seule.</div><button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler</button></div>';
   }
-  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?trackHtml(cur,TR):mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(PM[cur.id]?PAYC:"")+'</div>'+shareBox(cur.id)+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
+  else if(cur)h+='<div class="card" style="border-color:var(--ac)"><b>'+(cur.status==="arrivee"?"📍 Votre "+(cur.vehicle==="voiture"?"voiture":"moto")+" est arrivée !":cur.status==="en_cours"?"🏍️ Course en cours":"✅ Votre conducteur arrive")+'</b>'+(cur.status==="en_cours"?trackHtml(cur,TR):mapHtml("client",cur))+driverBlock(cur)+'<div class="meta">'+esc(cur.from_place)+" → "+esc(cur.to_place)+" · "+fm(cur.price)+'</div><div class="meta">Paiement : '+payLabel(PY[cur.id])+(PM[cur.id]?PAYC:"")+'</div>'+shareBox(cur.id)+sosBox(cur,"client")+(cur.status==="en_cours"?"":'<button class="btn sec" data-act="rcancel" data-id="'+cur.id+'">Annuler la course</button>')+'</div>';
   else{
     var gm=tf.mode!=="text";
     if(gm&&!tf.lat&&!tf.trying&&!tf.denied&&navigator.geolocation)grabPos();
@@ -1132,6 +1134,19 @@ function trackHtml(r,TR){
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
   return '<div class="mapw"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button></div>';
 }
+
+var SOSNUM="221775798091";
+function sosBox(r,who){
+  if(!r)return "";
+  if(!SOSO[r.id])return '<button class="sosb" data-act="sos" data-id="'+r.id+'">🆘 SOS — besoin d’aide</button>';
+  var pos=SOSP?" Ma position : https://www.google.com/maps?q="+SOSP.lat.toFixed(5)+","+SOSP.lng.toFixed(5):"";
+  var msg="🆘 SOS Trip Teranga. "+(who==="driver"?"Chauffeur":"Passager")+" : "+(prof&&prof.name?prof.name:"")+". Course n°"+r.id+" : "+(r.from_place||"?")+" → "+(r.to_place||"?")+"."+pos;
+  return '<div class="sosp"><b style="color:#c62828">🆘 Besoin d’aide ?</b><div class="meta">En danger : appelez tout de suite les secours.</div>'+
+    '<a class="btn red" href="tel:17">📞 Police : 17</a><a class="btn red" href="tel:18">📞 Pompiers : 18</a>'+
+    '<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/'+SOSNUM+'?text='+encodeURIComponent(msg)+'">💬 Prévenir Trip Teranga (WhatsApp)</a>'+
+    '<div class="meta">'+(SOSP?"📍 Votre position est ajoutée au message.":"📍 Position en cours de recherche…")+'</div>'+
+    '<button class="btn sec" data-act="sos" data-id="'+r.id+'">Fermer</button></div>';
+}
 function shareBox(id){
   var u=SHR[id];
   if(!u)return '<button class="btn sec" data-act="shr" data-id="'+id+'">📤 Partager mon trajet avec un proche</button>';
@@ -1316,6 +1331,7 @@ async function act(a,id,el){
     var rp=ok(await db.rpc("staff_change_phone",{p_old:id,p_new:dg2}));
     say(rp==="ok"?"Numéro du client changé.":rp==="pris"?"Ce numéro est déjà utilisé.":rp==="absent"?"Aucun compte avec ce numéro.":rp==="patron"?"Impossible sur le patron ni sur vous-même.":rp==="identique"?"C’est déjà son numéro.":rp==="invalide"?"Numéro invalide.":"Action non autorisée.",rp==="ok"?1:0);
     if(rp==="ok"&&LASTQ)UF=ok(await db.rpc("find_users",{p_q:LASTQ}));return}
+  if(a==="sos"){if(SOSO[id]){delete SOSO[id];return}SOSO[id]=1;SOSP=null;try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(g){SOSP={lat:g.coords.latitude,lng:g.coords.longitude};if(SOSO[id])render()},function(){},{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}catch(e){}return}
   if(a==="faim"){say("P’tite faim arrive bientôt à Kédougou. Restez connecté !",1);return}
   if(a==="ropen"){if(!rest)return;ok(await db.from("restaurants").update({is_open:!rest.is_open}).eq("id",rest.id).select());return}
   if(a==="rsave"){if(!rest)return;var rn=v("rn");if(!rn){say("Indiquez le nom du restaurant.");return}ok(await db.from("restaurants").update({name:rn,address:v("ra"),hours:v("rh")}).eq("id",rest.id).select());say("Informations enregistrées.",1);await load();return}
