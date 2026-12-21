@@ -110,6 +110,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .sct{padding:14px}.sct b{font-size:17.5px;display:block}.sct .meta{margin:5px 0 0;font-size:14px;line-height:1.35}
 .sfd{display:flex;align-items:stretch;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:22px;overflow:hidden;padding:0;font:inherit;color:var(--tx);margin-top:12px;cursor:pointer}
 .sfd .fi{width:38%;background:#fbe9e4;display:flex;align-items:center;justify-content:center;padding:8px}.sfd .ft{padding:14px 16px;flex:1}.sfd b{font-size:20px}.sfd .meta{margin:6px 0 0;font-size:15px}
+.fqty{display:flex;align-items:center;gap:10px}.fqty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:22px;font-weight:700;color:var(--ac);line-height:1;padding:0}.fqty b{min-width:18px;text-align:center;font-size:17px}.fbar{position:sticky;bottom:96px;z-index:5;margin-top:12px}.fnew{border:2px solid #e0702f;background:#fff6ee}.fpm{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fpm button{flex:1 1 40%;padding:12px 6px;border-radius:12px;border:1px solid var(--ac);background:var(--card);font:inherit;font-weight:800;color:var(--ac)}.fln{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px}
 .sw{width:46px;height:26px;border-radius:99px;background:#cfd6cc;position:relative;flex:none;border:0;padding:0;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--ac)}.sw.on:after{left:23px}
 .st{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;display:inline-block}.st.w{background:#fdecc8;color:#7a5200}.st.g{background:#dff1e3;color:#17612f}.st.r{background:#f8dcd9;color:#a63227}
 .wbn{background:#fdecc8;color:#7a5200;border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
@@ -179,7 +180,7 @@ var dbs=db;if(SHARE){try{dbs=supabase.createClient(SB_URL,SB_KEY,{auth:{persistS
   setTimeout(function(){shErr("Le chargement est trop long. Vérifiez votre connexion.")},12000)}
 function rpcT(p){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},9000)})])}
 var SHR={};
-var SOSO={},SOSP=null,UF=null,me=null,prof=null,drv=null,rest=null,MED={},RV={},RQF=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
+var FD={rid:null,cart:{},sub:"list",pos:null,fee:null,addr:"",note:"",live:0},RF={err:0,last:null,n:0,sig:null,mine:0,busy:0,rt:0},SOSO={},SOSP=null,UF=null,me=null,prof=null,drv=null,rest=null,MED={},RV={},RQF=null,tab="home",mode="passager",modeSet=false,cities=[],note=null,q={f:"",t:""},sel=null,done=null,TC={};
 function say(t,good){note={t:t,g:!!good}}
 function setMode(){try{localStorage.setItem("tt_mode",mode)}catch(e){}}
 var deferredPrompt=null;
@@ -235,7 +236,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v38.voiture":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":mode)+")"+(prof.role==="patron"?" · v39.faim":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -264,6 +265,7 @@ async function view(){
   if(tab==="driver")return driverView();
   if(tab==="admin"&&isStaff())return adminView();
   if(tab==="owner"&&prof&&prof.role==="patron")return ownerView();
+  if(tab==="faim")return faimView();
   if(tab==="resto"&&rest)return restoView();
   return tripsView();
 }
@@ -1078,7 +1080,7 @@ async function tripsView(){
 }
 async function profView(){
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(30));
-  var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée"};
+  var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée",attente_resto:"en attente du restaurant"};
   var role=prof&&prof.role==="patron"?"Patron":prof&&prof.role==="employe"?"Employé":"";
   var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+(role?' <span class="tag">'+role+"</span>":"")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>"+installCard();
   var rg="";
@@ -1228,10 +1230,96 @@ function statsHtml(ST){
 function tv(S,k){return S[k]!=null?S[k]:TAR[k]}
 
 function stTag(st){return st==="ok"?'<span class="st g">Public</span>':st==="attente"?'<span class="st w">En attente</span>':st==="suspendu"?'<span class="st r">Suspendu</span>':'<span class="st r">Refusé</span>'}
+function hhmm(d){d=new Date(d);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function fItems(o){return (o.items||[]).map(function(i){return '<div class="fln"><span>'+i.q+" × "+esc(i.name)+"</span><span>"+fm(i.price*i.q)+"</span></div>"}).join("")}
+function fDone(o,ds){var s=ds&&ds.ride_status;return ["refusee","expiree","annulee"].indexOf(o.status)>=0||(["acceptee","prete"].indexOf(o.status)>=0&&(s==="terminee"||s==="annulee"))}
+function fLabel(o,ds){var s=ds&&ds.ride_status;if(o.status==="refusee")return"Refusée par le restaurant";if(o.status==="expiree")return"Sans réponse du restaurant";if(o.status==="annulee")return"Annulée";if(s==="terminee")return"✅ Livrée";if(s==="annulee")return"Livraison annulée";return"En cours"}
+function fdLine(o,ds){var s=ds&&ds.ride_status,d=ds&&ds.driver_name?esc(String(ds.driver_name).split(" ")[0]):"Le livreur";if(o.status==="nouvelle")return"";if(s==="acceptee")return"🏍️ "+d+" va chercher la commande.";if(s==="arrivee")return"🏍️ "+d+" est au restaurant.";if(s==="en_cours")return"🏍️ "+d+" est en route vers le client.";if(s==="terminee")return"✅ Livrée.";if(s==="annulee")return"Livraison annulée.";return"🔎 Recherche d’un livreur Tiak-Tiak…"}
+async function fQuote(){FD.fee=null;if(!FD.pos||!FD.rid)return;try{var q=ok(await db.rpc("food_quote",{p_rest:FD.rid,p_lat:FD.pos.lat,p_lng:FD.pos.lng}));FD.fee=q==null?null:Number(q)}catch(e){FD.fee=null}}
+function fCount(){var n=0;Object.keys(FD.cart).forEach(function(k){n+=FD.cart[k]});return n}
+async function faimView(){
+  try{await db.rpc("food_expire")}catch(e){}
+  var O=ok(await db.from("food_orders").select("*").eq("client_id",me.id).order("created_at",{ascending:false}).limit(6))||[];
+  var DM={};if(O.length){try{(ok(await db.rpc("food_delivery",{p_ids:O.map(function(o){return o.id})}))||[]).forEach(function(x){DM[x.order_id]=x})}catch(e){}}
+  var act=O.filter(function(o){return !fDone(o,DM[o.id])})[0];
+  var h='<div class="row" style="align-items:center;margin-top:4px"><h3 style="margin:0">🍔 P’tite faim</h3></div>';
+  FD.live=0;
+  if(act){
+    FD.live=1;var ds=DM[act.id],mins=Math.floor((Date.now()-new Date(act.created_at))/60000);
+    h+='<div class="card"><b>Commande n°'+act.id+'</b><div class="meta">'+"Commandée à "+hhmm(act.created_at)+"</div>";
+    if(act.status==="nouvelle")h+='<div class="wbn">⏳ En attente de la réponse du restaurant… <div class="meta" style="margin:4px 0 0">Sans réponse en 5 minutes, la commande est annulée automatiquement.</div></div>';
+    else if(act.status==="acceptee")h+='<div class="wbn" style="background:#e3f3e6;color:#1f6a35">👨‍🍳 Commande acceptée. Prête vers <b>'+hhmm(new Date(new Date(act.answered_at).getTime()+act.prep_min*60000))+'</b> (≈ '+act.prep_min+' min).</div>';
+    else h+='<div class="wbn" style="background:#e3f3e6;color:#1f6a35">✅ Votre commande est prête.</div>';
+    var dl=fdLine(act,ds);if(dl)h+='<div style="margin:10px 0;font-weight:700">'+dl+"</div>";
+    h+=fItems(act)+'<div class="fln"><span>Livraison</span><span>'+fm(act.delivery_fee)+'</span></div><div class="fln" style="border:0"><b>Total à payer au livreur</b><b>'+fm(act.total)+'</b></div><div class="meta">Paiement en espèces à la livraison. Wave et Orange Money arrivent bientôt.</div>';
+    if(act.status==="nouvelle"){h+='<button class="btn sec" data-act="fcancel" data-id="'+act.id+'">Annuler la commande</button>';
+      if(mins>=2)h+='<a class="btn sec" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/221775798091?text='+encodeURIComponent("Bonjour Trip Teranga, mon restaurant ne répond pas à ma commande P’tite faim n°"+act.id+".")+'">💬 Le restaurant ne répond pas ? Prévenir Trip Teranga</a>'}
+    h+="</div>";
+  }else if(FD.sub==="menu"||FD.sub==="cart"){
+    var R=ok(await db.from("restaurants").select("*").eq("id",FD.rid).maybeSingle());
+    var M=R?ok(await db.from("menu_items").select("*").eq("restaurant_id",R.id).eq("available",true).order("created_at"))||[]:[];
+    if(!R||R.status!=="ok"){FD.sub="list";return faimView()}
+    var open=R.is_open&&R.lat!=null;
+    h+='<button class="lnk" data-act="fback" style="padding:6px 0">← Retour</button><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:18px">'+esc(R.name)+'</b><span class="st '+(open?"g":"r")+'">'+(open?"Ouvert":"Fermé")+'</span></div><div class="meta">'+esc(R.address||"")+(R.hours?" · "+esc(R.hours):"")+"</div></div>";
+    var sub=0;M.forEach(function(m){sub+=m.price*(FD.cart[m.id]||0)});
+    Object.keys(FD.cart).forEach(function(k){if(!M.some(function(m){return String(m.id)===k}))delete FD.cart[k]});
+    if(FD.sub==="menu"){
+      if(!open)h+='<div class="wbn" style="background:#f8dcd9;color:#a63227">Ce restaurant est fermé pour le moment.</div>';
+      h+='<div class="card" style="padding-top:4px;padding-bottom:4px">'+(M.length?"":'<div class="meta" style="padding:10px 0">Le menu arrive bientôt.</div>');
+      M.forEach(function(m){var n=FD.cart[m.id]||0;h+='<div class="row" style="padding:12px 0;border-bottom:1px solid var(--bd);align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>'+esc(m.name)+"</b>"+(m.descr?'<div class="meta" style="margin:2px 0">'+esc(m.descr)+"</div>":"")+'<div style="font-weight:800;color:var(--ac)">'+fm(m.price)+'</div></div>'+(open?'<div class="fqty">'+(n?'<button data-act="fsub" data-id="'+m.id+'" aria-label="Retirer">−</button><b>'+n+"</b>":"")+'<button data-act="fadd" data-id="'+m.id+'" aria-label="Ajouter">+</button></div>':"")+"</div>"});
+      h+="</div>";
+      if(fCount())h+='<div class="fbar"><button class="btn" data-act="fcart">🛒 Voir mon panier · '+fCount()+" · "+fm(sub)+"</button></div>";
+    }else{
+      h+='<div class="card"><b>Mon panier</b>';
+      M.filter(function(m){return FD.cart[m.id]}).forEach(function(m){var n=FD.cart[m.id];h+='<div class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>'+esc(m.name)+'</b><div class="meta" style="margin:0">'+fm(m.price*n)+'</div></div><div class="fqty"><button data-act="fsub" data-id="'+m.id+'" aria-label="Retirer">−</button><b>'+n+'</b><button data-act="fadd" data-id="'+m.id+'" aria-label="Ajouter">+</button></div></div>'});
+      h+='</div><div class="card"><b>Où livrer ?</b><button class="btn sec" data-act="fgeo">📍 Livrer à ma position</button><div class="meta">'+(FD.pos?"✔ Position enregistrée.":"Le livreur vous trouvera grâce à votre position.")+'</div><label>Précisions (quartier, repère)</label><input id="fto" value="'+esc(FD.addr)+'" maxlength="100" placeholder="Ex : près de la mosquée, portail bleu"><label>Un mot pour le restaurant (facultatif)</label><input id="fnote" value="'+esc(FD.note)+'" maxlength="150" placeholder="Ex : sans piment"></div>';
+      var tot=FD.fee!=null?sub+FD.fee:null;
+      h+='<div class="card"><div class="fln"><span>Plats</span><span>'+fm(sub)+'</span></div><div class="fln"><span>Livraison Tiak-Tiak</span><span>'+(FD.fee!=null?fm(FD.fee):(FD.pos?"calculée à la commande":"après votre position"))+'</span></div><div class="fln" style="border:0"><b>Total</b><b>'+(tot!=null?fm(tot):"—")+'</b></div><div class="meta">Paiement en espèces au livreur, à la livraison. Wave et Orange Money arrivent bientôt.</div><button class="btn" data-act="forder"'+(open?"":" disabled")+'>Commander</button></div>';
+    }
+  }else{
+    var RL=ok(await db.from("restaurants").select("id,name,address,hours,is_open,lat").eq("status","ok").order("name"))||[];
+    h+='<div class="meta">Choisissez un restaurant. Votre repas est livré chaud par un Tiak-Tiak.</div>';
+    if(!RL.length)h+='<div class="empty">Aucun restaurant pour le moment. Ils arrivent bientôt à Kédougou !</div>';
+    RL.sort(function(a,b){return (b.is_open?1:0)-(a.is_open?1:0)});
+    RL.forEach(function(r){var op=r.is_open&&r.lat!=null;h+='<button class="opt" style="margin-top:10px;opacity:'+(op?1:.6)+'" data-act="fopen" data-id="'+r.id+'"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+esc(r.name)+'</b><span class="st '+(op?"g":"r")+'">'+(op?"Ouvert":"Fermé")+'</span></div><div class="meta">'+esc(r.address||"")+(r.hours?" · "+esc(r.hours):"")+"</div></button>"});
+  }
+  var past=O.filter(function(o){return fDone(o,DM[o.id])});
+  if(past.length&&!(FD.sub==="menu"||FD.sub==="cart")||(act&&past.length))h+='<h3>Mes dernières commandes</h3><div class="card">'+past.slice(0,4).map(function(o){return '<div class="fln"><span>n°'+o.id+" · "+dt(o.created_at)+'<div class="meta" style="margin:0">'+fLabel(o,DM[o.id])+"</div></span><span>"+fm(o.total)+"</span></div>"}).join("")+"</div>";
+  return h;
+}
+async function restoOrdersHtml(R){
+  if(R.status!=="ok")return"";
+  try{await db.rpc("food_expire")}catch(e){}
+  var O=ok(await db.from("food_orders").select("*").eq("restaurant_id",R.id).order("created_at",{ascending:false}).limit(15))||[];
+  var DM={};if(O.length){try{(ok(await db.rpc("food_delivery",{p_ids:O.map(function(o){return o.id})}))||[]).forEach(function(x){DM[x.order_id]=x})}catch(e){}}
+  var h='<h3 style="margin-top:4px">🔔 Commandes</h3><div class="card"><b>'+(R.is_open?"🟢 Vous recevez les commandes":"⚪ Fermé : pas de commandes")+'</b><div class="meta">'+(RF.err?"⚠ Pas de connexion : vous ne recevrez pas les commandes.":"Connecté · mis à jour à "+hhmm(RF.last||new Date()))+'. Gardez l’application ouverte, écran allumé.</div>'+(RING.on&&!RING.muted?'<button class="btn sec" data-act="mute">🔕 Couper le son</button>':"")+'<button class="btn sec" data-act="rring">🔔 Activer / tester la sonnerie</button></div>';
+  var nw=O.filter(function(o){return o.status==="nouvelle"}),pr=O.filter(function(o){return o.status==="acceptee"&&!fDone(o,DM[o.id])||o.status==="prete"&&!fDone(o,DM[o.id])}),ol=O.filter(function(o){return fDone(o,DM[o.id])});
+  nw.forEach(function(o){var left=Math.max(0,5-Math.floor((Date.now()-new Date(o.created_at))/60000));h+='<div class="card fnew"><b>🔔 Nouvelle commande n°'+o.id+'</b><div class="meta">'+esc(o.client_name||"Client")+" · reçue à "+hhmm(o.created_at)+" · répondez dans "+left+" min</div>"+fItems(o)+(o.note?'<div class="meta">💬 '+esc(o.note)+"</div>":"")+'<div class="fln" style="border:0"><b>Montant des plats</b><b>'+fm(o.subtotal)+'</b></div><div class="meta" style="font-weight:700">Prête dans combien de temps ?</div><div class="fpm">'+[10,15,20,30].map(function(m){return '<button data-act="fok" data-id="'+o.id+'" data-m="'+m+'">'+m+" min</button>"}).join("")+'</div><button class="btn sec" style="color:var(--er)" data-act="frefuse" data-id="'+o.id+'">Refuser</button></div>'});
+  if(!nw.length&&!pr.length)h+='<div class="card"><div class="meta">Aucune commande pour le moment.</div></div>';
+  pr.forEach(function(o){var ds=DM[o.id];h+='<div class="card"><b>👨‍🍳 Commande n°'+o.id+"</b><div class=\"meta\">"+esc(o.client_name||"Client")+" · prête vers "+hhmm(new Date(new Date(o.answered_at).getTime()+(o.prep_min||0)*60000))+"</div>"+fItems(o)+'<div class="meta" style="font-weight:700;margin-top:6px">'+fdLine(o,ds)+"</div>"+(o.status==="acceptee"?'<button class="btn" data-act="fready" data-id="'+o.id+'">✅ La commande est prête</button>':'<div class="meta">Prête. Le livreur vient la récupérer et vous règle les plats ('+fm(o.subtotal)+").</div>")+"</div>"});
+  if(ol.length)h+='<div class="card"><b>Dernières commandes</b>'+ol.slice(0,6).map(function(o){return '<div class="fln"><span>n°'+o.id+" · "+dt(o.created_at)+'<div class="meta" style="margin:0">'+fLabel(o,DM[o.id])+"</div></span><span>"+fm(o.subtotal)+"</span></div>"}).join("")+"</div>";
+  return h;
+}
+function notifyFood(n){if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){r.showNotification("🍔 Nouvelle commande !",{body:n+" commande"+(n>1?"s":"")+" à accepter. Ouvrez Trip Teranga.",tag:"tt-food",renotify:true,vibrate:[200,100,200]})}).catch(function(){})}
+async function foodPoll(){
+  if(!me||!rest||rest.status!=="ok"||RF.busy)return;
+  RF.busy=1;
+  try{
+    await db.rpc("food_expire");
+    var O=ok(await db.from("food_orders").select("id,status").eq("restaurant_id",rest.id).order("created_at",{ascending:false}).limit(15))||[];
+    RF.err=0;RF.last=new Date();
+    var n=O.filter(function(o){return o.status==="nouvelle"}).length,sig=O.map(function(o){return o.id+o.status}).join(",");
+    if(n>0){if(n>RF.n){RING.muted=false;notifyFood(n);if(RING.on){ringAu();ringBurst()}}RF.n=n;if(!RING.on){RF.mine=1;ringOn()}}
+    else{RF.n=0;if(RF.mine){RF.mine=0;ringOff()}}
+    if(tab==="resto"){wakeOn();var a0=document.activeElement;if(!(a0&&/INPUT|SELECT|TEXTAREA/.test(a0.tagName))&&(sig!==RF.sig||Date.now()-RF.rt>30000)){RF.sig=sig;RF.rt=Date.now();RF.busy=0;await render();return}}
+    RF.sig=sig;
+  }catch(e){RF.err=1}
+  RF.busy=0;
+}
 async function restoView(){
   var R=ok(await db.from("restaurants").select("*").eq("owner_id",me.id).single());rest=R;
   var M=ok(await db.from("menu_items").select("*").eq("restaurant_id",R.id).order("created_at"))||[];
-  var h='<h3 style="margin-top:4px">🍲 Mon restaurant</h3><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:18px">'+esc(R.name)+'</b>'+stTag(R.status)+'</div>';
+  var h=await restoOrdersHtml(R)+'<h3>🍲 Mon restaurant</h3><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:18px">'+esc(R.name)+'</b>'+stTag(R.status)+'</div>';
   if(R.status==="attente")h+='<div class="wbn">⏳ En attente de validation par Trip Teranga. Vos clients ne vous voient pas encore.</div>';
   else if(R.status==="refuse")h+='<div class="wbn" style="background:#f8dcd9;color:#a63227">Votre restaurant n’a pas été accepté. Contactez Trip Teranga au +221 77 579 80 91.</div>';
   else if(R.status==="suspendu")h+='<div class="wbn" style="background:#f8dcd9;color:#a63227">Votre restaurant est suspendu. Contactez Trip Teranga au +221 77 579 80 91.</div>';
@@ -1332,7 +1420,29 @@ async function act(a,id,el){
     say(rp==="ok"?"Numéro du client changé.":rp==="pris"?"Ce numéro est déjà utilisé.":rp==="absent"?"Aucun compte avec ce numéro.":rp==="patron"?"Impossible sur le patron ni sur vous-même.":rp==="identique"?"C’est déjà son numéro.":rp==="invalide"?"Numéro invalide.":"Action non autorisée.",rp==="ok"?1:0);
     if(rp==="ok"&&LASTQ)UF=ok(await db.rpc("find_users",{p_q:LASTQ}));return}
   if(a==="sos"){if(SOSO[id]){delete SOSO[id];return}SOSO[id]=1;SOSP=null;try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(g){SOSP={lat:g.coords.latitude,lng:g.coords.longitude};if(SOSO[id])render()},function(){},{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}catch(e){}return}
-  if(a==="faim"){say("P’tite faim arrive bientôt à Kédougou. Restez connecté !",1);return}
+  if(a==="faim"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander.");return}if(mode==="chauffeur"){mode="passager";setMode()}tab="faim";FD.sub="list";return}
+  if(a==="fopen"){if(FD.rid!==+id)FD.cart={};FD.rid=+id;FD.sub="menu";FD.fee=null;return}
+  if(a==="fback"){var e0=document.getElementById("fto");if(e0)FD.addr=e0.value;FD.sub=FD.sub==="cart"?"menu":"list";return}
+  if(a==="fadd"||a==="fsub"){var e3=document.getElementById("fto");if(e3)FD.addr=e3.value;var e4=document.getElementById("fnote");if(e4)FD.note=e4.value;var c0=FD.cart[id]||0,c1=a==="fadd"?Math.min(20,c0+1):Math.max(0,c0-1);if(c1)FD.cart[id]=c1;else delete FD.cart[id];FD.fee=null;if(FD.sub==="cart"&&!Object.keys(FD.cart).length)FD.sub="menu";else if(FD.sub==="cart"&&FD.pos)await fQuote();return}
+  if(a==="fcart"){if(!Object.keys(FD.cart).length)return;FD.sub="cart";if(!FD.pos&&hpos)FD.pos={lat:hpos.lat,lng:hpos.lng};if(FD.pos)await fQuote();return}
+  if(a==="fgeo"){var e5=document.getElementById("fto");if(e5)FD.addr=e5.value;var e6=document.getElementById("fnote");if(e6)FD.note=e6.value;
+    if(!navigator.geolocation){say("Position indisponible sur cet appareil.");return}
+    var gq=await new Promise(function(res,rej){navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:true,timeout:15000})}).catch(function(){return null});
+    if(!gq){say("Position non reçue. Autorisez la localisation puis réessayez.");return}
+    FD.pos={lat:gq.coords.latitude,lng:gq.coords.longitude};await fQuote();return}
+  if(a==="forder"){var e7=document.getElementById("fto");if(e7)FD.addr=e7.value;var e8=document.getElementById("fnote");if(e8)FD.note=e8.value;
+    if(!FD.pos){say("Touchez « Livrer à ma position » pour que le livreur vous trouve.");return}
+    var its=Object.keys(FD.cart).map(function(k){return{id:+k,q:FD.cart[k]}});
+    if(!its.length){say("Votre panier est vide.");return}
+    var fr=ok(await db.rpc("food_order",{p_rest:FD.rid,p_items:its,p_to:(FD.addr||"").trim()||"Position du client",p_lat:FD.pos.lat,p_lng:FD.pos.lng,p_note:(FD.note||"").trim()}));
+    var fe={ferme:"Ce restaurant est fermé pour le moment.",deja:"Vous avez déjà une commande en cours.",plat:"Un plat n’est plus disponible. Revenez au menu.",panier:"Panier invalide.",position:"Position manquante.",connexion:"Reconnectez-vous puis réessayez."};
+    if(!fr||!fr.ok){say(fe[fr&&fr.err]||"Commande impossible.");if(fr&&(fr.err==="plat"||fr.err==="ferme"))FD.sub="menu";return}
+    FD.cart={};FD.sub="list";FD.fee=null;FD.note="";say("Commande envoyée au restaurant.",1);return}
+  if(a==="fcancel"){var fc=ok(await db.rpc("food_cancel",{p_id:+id}));say(fc==="ok"?"Commande annulée.":fc==="tard"?"Le restaurant a déjà répondu : impossible d’annuler.":"Commande introuvable.",fc==="ok"?1:0);return}
+  if(a==="fok"||a==="frefuse"||a==="fready"){var fa=ok(await db.rpc("food_answer",{p_id:+id,p_action:a==="fok"?"accept":a==="frefuse"?"refuse":"ready",p_min:a==="fok"?+b.dataset.m:null}));
+    var fm2={ok:a==="fok"?"Commande acceptée. Le livreur est prévenu.":a==="frefuse"?"Commande refusée.":"Commande prête.",expiree:"Trop tard : la commande a expiré.",deja:"Cette commande a déjà été traitée.",absent:"Commande introuvable."};
+    say(fm2[fa]||"Erreur.",fa==="ok"?1:0);RF.sig=null;await foodPoll();return}
+  if(a==="rring"){ringInit();wakeOn();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}ringBurst();say("Sonnerie activée. Gardez l’application ouverte.",1);return}
   if(a==="ropen"){if(!rest)return;ok(await db.from("restaurants").update({is_open:!rest.is_open}).eq("id",rest.id).select());return}
   if(a==="rsave"){if(!rest)return;var rn=v("rn");if(!rn){say("Indiquez le nom du restaurant.");return}ok(await db.from("restaurants").update({name:rn,address:v("ra"),hours:v("rh")}).eq("id",rest.id).select());say("Informations enregistrées.",1);await load();return}
   if(a==="rgeo"){if(!rest)return;if(!navigator.geolocation){say("Position indisponible sur cet appareil.");return}
@@ -1495,6 +1605,7 @@ document.addEventListener("click",async function(e){
   if(mode==="chauffeur")ringInit();
   if(e.target.closest("[data-recenter]")){recenter();return}
   var ap=e.target.closest("[data-app]");if(ap){try{localStorage.setItem("tt_maps",ap.dataset.app)}catch(er){}}
+  if(typeof rest!=="undefined"&&rest&&tab==="resto")ringInit();
   var b=e.target.closest("[data-tab],[data-act]");if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;sel=null;done=null;return render()}
   try{await act(b.dataset.act,b.dataset.id,b)}catch(err){var m=err.message||String(err);if(/Invalid login/i.test(m))m="Numéro ou mot de passe incorrect.";else if(/already registered/i.test(m))m="Ce numéro a déjà un compte.";else if(/at least 6|Password should/i.test(m))m="Mot de passe trop court (6 caractères minimum).";else if(/banned/i.test(m))m="Ce compte est suspendu. Contactez Trip Teranga au +221 77 579 80 91.";else if(/not confirmed/i.test(m))m="Compte non confirmé : contactez l’équipe.";say(m)}
@@ -1521,6 +1632,8 @@ document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.
   setInterval(function(){
     if(SHARE){var a2=document.activeElement;if(document.getElementById("map"))refreshShare().catch(function(){});else if(["acceptee","arrivee","en_cours"].indexOf(LD.status)>=0)render();return}
     if(!me)return;
+    if(rest&&rest.status==="ok")foodPoll().catch(function(){});
+    if(tab==="faim"&&FD.live){var af=document.activeElement;if(!(af&&/INPUT|SELECT|TEXTAREA/.test(af.tagName)))render();return}
     if(tab==="home"&&LD.mode==="drvhome"||tab==="home"&&DH.hasMine&&isDrvHome()){var a0=document.activeElement;if(a0&&/INPUT|SELECT|TEXTAREA/.test(a0.tagName))return;refreshDriverHome().catch(function(){});return}
     var live=tab==="tiak"||(tab==="home"&&!!hpos&&mode!=="chauffeur")||(tab==="driver"&&drv&&((drv.kind==="tiak"&&dsub==="tiak")||drv.status!=="ok"));
     var a=document.activeElement;
