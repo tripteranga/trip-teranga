@@ -156,7 +156,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .aide .ab p{margin:0 0 10px;color:var(--mut);font-size:14px}
 .aide .ab a{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--bd);border-radius:12px;color:var(--tx);text-decoration:none;font-weight:700;font-size:15px;background:var(--bg)}
 .aide .ab a small{display:block;font-weight:400;color:var(--mut);font-size:13px}
-</style>
+.pn{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.pn b{background:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 4px #0003;white-space:nowrap;color:#163a1e}.pn i{order:2;width:10px;height:10px;border-radius:50%;background:#1f7a35;border:2px solid #fff;margin-top:2px;box-shadow:0 1px 3px #0005}.pn.r i{background:#e0702f}.satbtn{background:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;color:#1f7a35;cursor:pointer}.satbtn.on{background:#1f7a35;color:#fff}</style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -246,7 +246,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v43.propre":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v44.carte":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -525,11 +525,11 @@ function tune(st){
   return st;
 }
 var MBX_TOKEN="",MB_STYLE="mapbox/light-v11";
-function tBase(m){function r(){L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m)}
+function tBase(m){try{extras(m)}catch(e){}function r(){L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m)}
   if(!(window.maplibregl&&L.maplibreGL)){r();return}
   fetch("https://tiles.openfreemap.org/styles/positron").then(function(x){return x.json()}).then(function(st){if(tmap!==m)return;L.maplibreGL({style:tune(st),attribution:"© OpenFreeMap © OpenMapTiles © OpenStreetMap"}).addTo(m)}).catch(function(){if(tmap===m)r()})}
 function baseMap(m){
-  var done=false;
+  var done=false;try{extras(m)}catch(e){}
   if(MBX_TOKEN){
     L.tileLayer("https://api.mapbox.com/styles/v1/"+MB_STYLE+"/tiles/{z}/{x}/{y}?access_token="+MBX_TOKEN,{tileSize:512,zoomOffset:-1,maxZoom:20,attribution:"© Mapbox © OpenStreetMap"}).addTo(m);
     return;
@@ -541,6 +541,30 @@ function baseMap(m){
     done=true;
     L.maplibreGL({style:tune(st),attribution:"© OpenFreeMap © OpenMapTiles © OpenStreetMap"}).addTo(m);
   }).catch(raster);
+}
+
+var ESRI_KEY="";
+var RPIN=null;
+async function loadRPins(){if(RPIN)return RPIN;RPIN=[];try{var R=ok(await db.from("restaurants").select("name,lat,lng").eq("status","ok").limit(200))||[];RPIN=R.filter(function(x){return x.lat!=null&&x.lng!=null})}catch(e){}return RPIN}
+function extras(m){
+  if(!m||m._ex||!window.L)return;m._ex=1;
+  var g=L.layerGroup().addTo(m);
+  function draw(){
+    g.clearLayers();var z=m.getZoom();if(z<14)return;var b=m.getBounds().pad(.1),n=0,seen={};
+    function add(name,lat,lng,cls){if(n>=60||!b.contains([lat,lng]))return;var k=norm(name)+Math.round(lat*2000)+Math.round(lng*2000);if(seen[k])return;seen[k]=1;n++;
+      L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:'<div class="pn '+cls+'"><i></i><b>'+esc(name)+'</b></div>',iconSize:[0,0]})}).addTo(g)}
+    LPV.forEach(function(p){if(p.pre)add(p.name,p.lat,p.lng,"")});
+    (RPIN||[]).forEach(function(r){add("🍲 "+r.name,r.lat,r.lng,"r")});
+  }
+  m.on("moveend zoomend",draw);loadRPins().then(draw);setTimeout(draw,400);
+  if(ESRI_KEY){
+    var c=L.control({position:"topright"}),on=false,lay=null;
+    c.onAdd=function(){var d=L.DomUtil.create("div","satbtn");d.innerHTML="🛰 Satellite";L.DomEvent.disableClickPropagation(d);
+      d.onclick=function(){on=!on;if(on){if(!m.getPane("sat")){m.createPane("sat");m.getPane("sat").style.zIndex=250}
+        lay=L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+ESRI_KEY,{pane:"sat",maxZoom:19,attribution:"Esri, Maxar, Earthstar Geographics"}).addTo(m);d.innerHTML="🗺 Plan";d.className="satbtn on"}
+        else{if(lay)m.removeLayer(lay);d.innerHTML="🛰 Satellite";d.className="satbtn"}};return d};
+    c.addTo(m);
+  }
 }
 function bear(a,b){var t=Math.PI/180,y=Math.sin((b.lng-a.lng)*t)*Math.cos(b.lat*t),x=Math.cos(a.lat*t)*Math.sin(b.lat*t)-Math.sin(a.lat*t)*Math.cos(b.lat*t)*Math.cos((b.lng-a.lng)*t);return (Math.atan2(y,x)/t+360)%360}
 function setRoute(pts,dashed){
