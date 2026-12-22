@@ -1279,7 +1279,7 @@ async function faimView(){
   }else{
     var RL=ok(await db.from("restaurants").select("id,name,address,hours,is_open,lat").eq("status","ok").order("name"))||[];
     h+='<div class="meta">Choisissez un restaurant. Votre repas est livré chaud par un Tiak-Tiak.</div>';
-    if(!RL.length)h+='<div class="empty">Aucun restaurant pour le moment. Ils arrivent bientôt à Kédougou !</div>';
+    if(!RL.length)h+='<div class="empty">Aucun restaurant pour le moment. Ils arrivent bientôt dans votre ville !</div>';
     RL.sort(function(a,b){return (b.is_open?1:0)-(a.is_open?1:0)});
     RL.forEach(function(r){var op=r.is_open&&r.lat!=null;h+='<button class="opt" style="margin-top:10px;opacity:'+(op?1:.6)+'" data-act="fopen" data-id="'+r.id+'"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+esc(r.name)+'</b><span class="st '+(op?"g":"r")+'">'+(op?"Ouvert":"Fermé")+'</span></div><div class="meta">'+esc(r.address||"")+(r.hours?" · "+esc(r.hours):"")+"</div></button>"});
   }
