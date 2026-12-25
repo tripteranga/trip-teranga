@@ -257,7 +257,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v50.ville":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v51.villes":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -1409,22 +1409,23 @@ async function faimView(){
     var DP={};try{(ok(await db.from("menu_items").select("restaurant_id,photo_path").eq("available",true).not("photo_path","is",null).order("created_at"))||[]).forEach(function(x){if(!DP[x.restaurant_id])DP[x.restaurant_id]=x.photo_path})}catch(e){}
     RL.forEach(function(r){r._c=cityOf(r.lat,r.lng)||"Autres";r._km=fKm(r);r._rt=RT[r.id]&&Number(RT[r.id].n)>0?Number(RT[r.id].avg_stars):0});
     var CT={},CC={};RL.forEach(function(r){CT[r._c]=(CT[r._c]||0)+1;var c=CC[r._c]||(CC[r._c]={la:0,ln:0,n:0});if(r.lat!=null){c.la+=+r.lat;c.ln+=+r.lng;c.n++}});
+    ["Kédougou","Tambacounda","Dakar"].forEach(function(c){if(!CT[c]){CT[c]=0;CC[c]={la:0,ln:0,n:0}}});
     var cn=Object.keys(CT),cur="",near="";
     cn.forEach(function(c){var k=CC[c];k.o=k.n?{lat:k.la/k.n,lng:k.ln/k.n}:null;k.d=(hpos&&k.o)?hav(hpos,k.o):null});
     cn.sort(function(x,y){var dx=CC[x].d,dy=CC[y].d;if(dx!=null&&dy!=null&&Math.abs(dx-dy)>1)return dx-dy;return CT[y]-CT[x]||(x<y?-1:1)});
     var sv="";try{sv=localStorage.getItem("tt_fcity")||""}catch(e){}
     if(hpos){var nc=null;cn.forEach(function(c){if(CC[c].d!=null&&CC[c].d<=60&&(nc==null||CC[c].d<CC[nc].d))nc=c});if(nc)near=nc}
-    cur=FD.cityPick&&CT[FD.city]?FD.city:(near||(sv&&CT[sv]?sv:"")||cn.slice().sort(function(x,y){return CT[y]-CT[x]})[0]||"");
+    cur=FD.cityPick&&CT[FD.city]!=null?FD.city:(near||(sv&&CT[sv]?sv:"")||cn.slice().sort(function(x,y){return CT[y]-CT[x]})[0]||"");
     FD.city=cur;
     var uc=hpos?cityOf(hpos.lat,hpos.lng):null;
     h+='<div class="meta">Choisissez un restaurant. Votre repas est livré chaud par un Tiak-Tiak.</div>';
-    if(!RL.length)h+='<div class="empty">Aucun restaurant pour le moment. Ils arrivent bientôt dans votre ville !</div>';
-    else{
-      h+='<select id="fcity" aria-label="Ville du restaurant" style="width:100%;margin:8px 0 2px;padding:13px 14px;font-weight:800;font-size:17px;border:1.5px solid var(--ac);border-radius:14px;background:var(--card);color:var(--tx)">'+cn.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?" selected":"")+'>📍 '+esc(c)+' · '+CT[c]+' restaurant'+(CT[c]>1?"s":"")+'</option>'}).join("")+'</select>';
+    {
+      h+='<select id="fcity" aria-label="Ville du restaurant" style="width:100%;margin:8px 0 2px;padding:13px 14px;font-weight:800;font-size:17px;border:1.5px solid var(--ac);border-radius:14px;background:var(--card);color:var(--tx)">'+cn.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?" selected":"")+'>📍 '+esc(c==="Autres"?"Autres lieux":c)+' · '+(CT[c]?CT[c]+' restaurant'+(CT[c]>1?"s":""):"bientôt")+'</option>'}).join("")+'</select>';
       h+='<div class="meta" style="margin:4px 0 0">Pour un proche dans une autre ville, changez de ville ici. Vous choisirez ensuite où livrer.</div>';
       if(uc&&!CT[uc]&&!FD.cityPick){h+='<div class="meta" style="margin:6px 0 0">Pas encore de restaurant à '+esc(uc)+' : voici ceux de '+esc(cur)+'.</div>'}
       var LC=RL.filter(function(r){return r._c===cur});
       LC.sort(function(a,b){var oa=a.is_open&&a.lat!=null?1:0,ob=b.is_open&&b.lat!=null?1:0;if(oa!==ob)return ob-oa;if(a._km!=null&&b._km!=null&&Math.abs(a._km-b._km)>0.3)return a._km-b._km;return b._rt-a._rt||(a.name<b.name?-1:1)});
+      if(!LC.length)h+='<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🚧</div><b style="font-size:18px">Bientôt à '+esc(cur)+'</b><div class="meta">Le service P’tite faim n’est pas encore disponible dans cette ville. Il arrive bientôt !</div></div>';
       LC.forEach(function(r){var op=r.is_open&&r.lat!=null,pic=phCover(r.cover_path||DP[r.id],140),rt=RT[r.id];
         h+='<button class="opt" style="margin-top:12px;padding:0;overflow:hidden;opacity:'+(op?1:.65)+'" data-act="fopen" data-id="'+r.id+'"><div style="position:relative;height:140px;background:linear-gradient(135deg,#f4c27a,#e0702f);display:flex;align-items:center;justify-content:center;font-size:48px">'+(pic||"🍽️")+'<span class="st '+(op?"g":"r")+'" style="position:absolute;left:10px;top:10px;background:#fff">'+(op?"Ouvert":"Fermé")+'</span></div><div style="padding:10px 14px 12px"><b style="font-size:17px">'+esc(r.name)+'</b><div class="meta" style="margin:3px 0 0">'+(rt&&Number(rt.n)>0?'<b style="color:#e0a21f">★ '+String(rt.avg_stars).replace(".",",")+'</b> ('+Number(rt.n)+' avis)':"Nouveau · pas encore d’avis")+(r._km!=null?" · à "+kmTxt(r._km)+" de vous":"")+'</div><div class="meta" style="margin:2px 0 0">'+esc(r.address||"")+(r.hours?" · "+esc(r.hours):"")+"</div></div></button>"});
     }
