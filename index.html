@@ -156,7 +156,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .aide .ab p{margin:0 0 10px;color:var(--mut);font-size:14px}
 .aide .ab a{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--bd);border-radius:12px;color:var(--tx);text-decoration:none;font-weight:700;font-size:15px;background:var(--bg)}
 .aide .ab a small{display:block;font-weight:400;color:var(--mut);font-size:13px}
-.pi{order:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;box-shadow:0 2px 6px #0004;margin-top:2px;color:#fff}.pn{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.pn b{background:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 4px #0003;white-space:nowrap;color:#163a1e}.pn i{order:2;width:10px;height:10px;border-radius:50%;background:#1f7a35;border:2px solid #fff;margin-top:2px;box-shadow:0 1px 3px #0005}.pn.r i{background:#e0702f}.satbtn{background:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;color:#1f7a35;cursor:pointer}.satbtn.on{background:#1f7a35;color:#fff}@media print{body>*:not(#docov){display:none!important}#docov{position:static!important;overflow:visible!important}.noprint{display:none!important}}</style>
+.pi{order:2;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;background:#fff;border:1px solid #c9cedc;margin-top:1px;filter:grayscale(1);opacity:.9}.pk b{background:none!important;box-shadow:none!important;padding:0!important;font-size:9.5px!important;font-weight:600!important;color:#7b8294!important;text-shadow:0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6}.pn{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.pn b{background:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 4px #0003;white-space:nowrap;color:#163a1e}.pn i{order:2;width:10px;height:10px;border-radius:50%;background:#1f7a35;border:2px solid #fff;margin-top:2px;box-shadow:0 1px 3px #0005}.pn.r i{background:#e0702f}.satbtn{background:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;color:#1f7a35;cursor:pointer}.satbtn.on{background:#1f7a35;color:#fff}@media print{body>*:not(#docov){display:none!important}#docov{position:static!important;overflow:visible!important}.noprint{display:none!important}}</style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -257,7 +257,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v55.partout":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":mode)+")"+(prof.role==="patron"||prof.role==="resto"?" · v57.discret":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -567,20 +567,32 @@ function baseMap(m){
 var ESRI_KEY="";
 var RPIN=null;
 async function loadRPins(){if(RPIN)return RPIN;RPIN=[];try{var R=ok(await db.from("restaurants").select("name,lat,lng").eq("status","ok").limit(200))||[];RPIN=R.filter(function(x){return x.lat!=null&&x.lng!=null})}catch(e){}return RPIN}
-var OSML=[],OSMK={},OSMB=0;
+var OSML=[],OSMK={},OSMB=0,OSMEP=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"],OSMF=0;
 function kindOfOsm(t){if(t.amenity==="place_of_worship")return"religion";if(t.railway||t.aeroway)return"transport";if(t.leisure==="stadium")return"sport";if(t.amenity==="hospital")return"sante";return"monument"}
+async function osmTile(s0,w0){
+  var n0=+(s0+0.1).toFixed(2),e0=+(w0+0.1).toFixed(2),bb="("+s0+","+w0+","+n0+","+e0+")",nm='["name"]["wikidata"]';
+  var q="[out:json][timeout:25];("+'nwr["tourism"~"^(attraction|museum|viewpoint|zoo|theme_park)$"]'+nm+bb+';nwr["historic"~"^(monument|memorial|castle|archaeological_site|fort|ruins)$"]'+nm+bb+';nwr["amenity"="place_of_worship"]'+nm+bb+';nwr["railway"="station"]'+nm+bb+';nwr["aeroway"="aerodrome"]'+nm+bb+';nwr["leisure"="stadium"]'+nm+bb+';nwr["amenity"="hospital"]'+nm+bb+';nwr["man_made"="tower"]'+nm+bb+";);out center 80;";
+  for(var i=0;i<OSMEP.length;i++){
+    var ep=OSMEP[(i+OSMF)%OSMEP.length];
+    try{var r=await fetchT(ep,22000,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok)throw new Error("http "+r.status);var j=await r.json();
+      if(j.remark&&/timed out|runtime error|out of memory/i.test(j.remark))throw new Error("busy");
+      var got=false;(j.elements||[]).forEach(function(e){var la=e.lat!=null?e.lat:(e.center?e.center.lat:null),ln=e.lon!=null?e.lon:(e.center?e.center.lon:null),tg=e.tags||{},nmv=tg["name:fr"]||tg.name||"";if(la==null||!nmv)return;if(OSML.some(function(x){return x.id===e.id}))return;OSML.push({id:e.id,name:nmv,lat:la,lng:ln,kind:kindOfOsm(tg)});got=true});
+      OSMF=(i+OSMF)%OSMEP.length;return {ok:true,got:got}
+    }catch(er){}
+  }
+  return {ok:false,got:false};
+}
 async function osmLand(m){
   if(OSMB||m.getZoom()<12)return false;var b=m.getBounds();
-  var s0=Math.floor(b.getSouth()*20)/20,w0=Math.floor(b.getWest()*20)/20,n0=Math.ceil(b.getNorth()*20)/20,e0=Math.ceil(b.getEast()*20)/20;
+  var s0=Math.floor(b.getSouth()*10)/10,w0=Math.floor(b.getWest()*10)/10,n0=Math.floor(b.getNorth()*10)/10,e0=Math.floor(b.getEast()*10)/10;
   if((n0-s0)>0.5||(e0-w0)>0.5)return false;
-  var key=s0+","+w0+","+n0+","+e0;if(OSMK[key])return false;OSMK[key]=1;OSMB=1;
-  var bb="("+s0+","+w0+","+n0+","+e0+")",nm='["name"]["wikidata"]';
-  var q="[out:json][timeout:10];("+'nwr["tourism"~"^(attraction|museum|viewpoint|zoo|theme_park)$"]'+nm+bb+';nwr["historic"~"^(monument|memorial|castle|archaeological_site|fort|ruins)$"]'+nm+bb+';nwr["amenity"="place_of_worship"]'+nm+bb+';nwr["railway"="station"]'+nm+bb+';nwr["aeroway"="aerodrome"]'+nm+bb+';nwr["leisure"="stadium"]'+nm+bb+';nwr["amenity"="hospital"]'+nm+bb+';nwr["man_made"="tower"]'+nm+bb+";);out center 80;";
-  var got=false;
-  try{var r=await fetchT("https://overpass-api.de/api/interpreter",11000,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}),j=await r.json();
-    (j.elements||[]).forEach(function(e){var la=e.lat!=null?e.lat:(e.center?e.center.lat:null),ln=e.lon!=null?e.lon:(e.center?e.center.lon:null),tg=e.tags||{},nmv=tg["name:fr"]||tg.name||"";if(la==null||!nmv)return;if(OSML.some(function(x){return x.id===e.id}))return;OSML.push({id:e.id,name:nmv,lat:la,lng:ln,kind:kindOfOsm(tg)});got=true});
-    if(OSML.length>600)OSML=OSML.slice(-600)}catch(er){delete OSMK[key]}
-  OSMB=0;return got;
+  var T=[];for(var la=s0;la<=n0+1e-9;la=+(la+0.1).toFixed(2))for(var lo=w0;lo<=e0+1e-9;lo=+(lo+0.1).toFixed(2))T.push([+la.toFixed(2),+lo.toFixed(2)]);
+  T=T.filter(function(t){return !OSMK[t[0]+","+t[1]]}).slice(0,4);if(!T.length)return false;
+  OSMB=1;var any=false;
+  for(var i=0;i<T.length;i++){var k=T[i][0]+","+T[i][1],r=await osmTile(T[i][0],T[i][1]);if(r.ok){OSMK[k]=1;if(r.got)any=true}}
+  if(OSML.length>800)OSML=OSML.slice(-800);
+  OSMB=0;return any;
 }
 function extras(m){
   if(!m||m._ex||!window.L)return;m._ex=1;
@@ -588,7 +600,7 @@ function extras(m){
   function draw(){
     g.clearLayers();var z=m.getZoom();if(z<12)return;var b=m.getBounds().pad(.1),n=0,seen={};
     function add(name,lat,lng,cls,kd){var K=kd&&PKIND[kd]?PKIND[kd]:null;if(z<(K?K.z:14))return;if(n>=60||!b.contains([lat,lng]))return;var k=norm(name)+Math.round(lat*2000)+Math.round(lng*2000);if(seen[k])return;seen[k]=1;n++;
-      L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:K&&kd!=="lieu"?'<div class="pn"><b>'+esc(name)+'</b><span class="pi" style="background:'+K.c+'">'+K.i+'</span></div>':'<div class="pn '+cls+'"><i></i><b>'+esc(name)+'</b></div>',iconSize:[0,0]})}).addTo(g)}
+      L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:K&&kd!=="lieu"?'<div class="pn pk"><b>'+esc(name)+'</b><span class="pi">'+K.i+'</span></div>':'<div class="pn '+cls+'"><i></i><b>'+esc(name)+'</b></div>',iconSize:[0,0]})}).addTo(g)}
     LPV.forEach(function(p){if(p.pre)add(p.name,p.lat,p.lng,"",p.kind)});
     (RPIN||[]).forEach(function(r){add("🍲 "+r.name,r.lat,r.lng,"r")});
     OSML.forEach(function(e){add(e.name,e.lat,e.lng,"",e.kind)});
