@@ -110,7 +110,7 @@ body.wel{max-width:none;padding:0;background:#135230}
 .sct{padding:14px}.sct b{font-size:17.5px;display:block}.sct .meta{margin:5px 0 0;font-size:14px;line-height:1.35}
 .sfd{display:flex;align-items:stretch;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:22px;overflow:hidden;padding:0;font:inherit;color:var(--tx);margin-top:12px;cursor:pointer}
 .sfd .fi{width:38%;background:#fbe9e4;display:flex;align-items:center;justify-content:center;padding:8px}.sfd .ft{padding:14px 16px;flex:1}.sfd b{font-size:20px}.sfd .meta{margin:6px 0 0;font-size:15px}
-.fqty{display:flex;align-items:center;gap:10px}.fqty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:22px;font-weight:700;color:var(--ac);line-height:1;padding:0}.fqty b{min-width:18px;text-align:center;font-size:17px}.fbar{position:sticky;bottom:96px;z-index:5;margin-top:12px}.fnew{border:2px solid #e0702f;background:#fff6ee}.fpm{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fpm button{flex:1 1 40%;padding:12px 6px;border-radius:12px;border:1px solid var(--ac);background:var(--card);font:inherit;font-weight:800;color:var(--ac)}.fln{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px}
+.fqty{display:flex;align-items:center;gap:10px}.fqty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:22px;font-weight:700;color:var(--ac);line-height:1;padding:0}.fqty b{min-width:18px;text-align:center;font-size:17px}.fbar{position:sticky;bottom:96px;z-index:5;margin-top:12px}.fnew{border:2px solid #e0702f;background:#fff6ee}@media (prefers-color-scheme:dark){.fnew{background:#33220f}.sosp{background:var(--card)}}.fpm{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fpm button{flex:1 1 40%;padding:12px 6px;border-radius:12px;border:1px solid var(--ac);background:var(--card);font:inherit;font-weight:800;color:var(--ac)}.fln{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px}
 .sw{width:46px;height:26px;border-radius:99px;background:#cfd6cc;position:relative;flex:none;border:0;padding:0;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--ac)}.sw.on:after{left:23px}
 .st{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;display:inline-block}.st.w{background:#fdecc8;color:#7a5200}.st.g{background:#dff1e3;color:#17612f}.st.r{background:#f8dcd9;color:#a63227}
 .wbn{background:#fdecc8;color:#7a5200;border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
@@ -292,7 +292,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v58c.recruteurs":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v59.livraison":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -388,10 +388,18 @@ function colisOk(){
 }
 async function parcelMap(ids){
   var m={};if(!ids||!ids.length)return m;
-  try{(ok(await db.rpc("parcel_details",{p_ids:ids}))||[]).forEach(function(x){m[x.ride_id]=x})}catch(e){}
+  try{(ok(await db.rpc("parcel_details",{p_ids:ids}))||[]).forEach(function(x){m[x.ride_id]=x;PDG[x.ride_id]=x})}catch(e){}
   return m;
 }
 function isFaim(x){return !!(x&&x.parcel_desc&&/^P.tite faim/.test(x.parcel_desc))}
+var PDG={};
+function rkind(r){var x=r&&PDG[r.id];return x&&x.parcel_desc?(isFaim(x)?"faim":"colis"):"course"}
+var KW={
+ course:{st:"Vous êtes arrivé chez le client.",going:"Course en cours",s1:"1 · Allez chercher le client",s1s:"Ne partez pas encore vers la destination",s3:"Le client est avec vous ?",hint:"Quand le client est avec vous, validez la prise en charge.",btn:"Client pris en charge",lock:"La destination s’affichera après « Client pris en charge ».",s2:"2 · Emmenez le client à destination",s2s:"Suivez l’itinéraire vers la destination",track:"le passager suit votre trajet jusqu’à l’arrivée.",fin:"Course terminée",finT:"Course terminée.",arr:"Je suis arrivé",arrT:"Le client est prévenu de votre arrivée.",startT:"Course démarrée."},
+ faim:{st:"Vous êtes arrivé au restaurant.",going:"Livraison en cours",s1:"1 · Allez chercher la commande",s1s:"Ne partez pas encore vers le client",s3:"Vous avez la commande ?",hint:"Quand vous avez la commande en main, validez la prise en charge.",btn:"Commande prise en charge",lock:"L’adresse du client s’affichera après « Commande prise en charge ».",s2:"2 · Livrez la commande au client",s2s:"Suivez l’itinéraire vers le client",track:"le client suit votre trajet jusqu’à la livraison.",fin:"Commande livrée",finT:"Commande livrée.",arr:"Je suis arrivé au restaurant",arrT:"Votre arrivée est signalée.",startT:"Commande prise en charge."},
+ colis:{st:"Vous êtes arrivé au point de prise en charge.",going:"Livraison en cours",s1:"1 · Allez chercher le colis",s1s:"Ne partez pas encore vers la destination",s3:"Vous avez le colis ?",hint:"Quand vous avez le colis, validez la prise en charge.",btn:"Colis pris en charge",lock:"La destination s’affichera après « Colis pris en charge ».",s2:"2 · Livrez le colis à destination",s2s:"Suivez l’itinéraire vers la destination",track:"l’expéditeur suit votre trajet jusqu’à la livraison.",fin:"Colis livré",finT:"Colis livré.",arr:"Je suis arrivé",arrT:"Votre arrivée est signalée.",startT:"Colis pris en charge."}
+};
+function kw(r){return KW[rkind(r)]}
 function parcelLine(x,full){
   if(!x)return"";
   if(isFaim(x))return '<div class="meta">🍔 <b>P’tite faim</b> : '+esc(String(x.parcel_desc).replace(/^P.tite faim\s*/,""))+"</div>"+(full&&(x.recipient_name||x.recipient_phone)?'<div class="meta">Client : '+esc(x.recipient_name||"")+" "+telLink(x.recipient_phone)+"</div>":"");
@@ -535,16 +543,16 @@ function etaText(){
     var o2=LD.seen&&(Date.now()-new Date(LD.seen).getTime()>90000);
     return "🏁 Destination à "+k2.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(k2/20*60)))+" min"+(o2?" (position ancienne)":"");
   }
-  var cl=LD.mode==="client",who=cl?"Votre moto":"Le client";
-  if(!LD.c||!LD.d)return cl?"📡 En attente de la position du motard…":"📍 Position du client indisponible : appelez-le.";
+  var fo=LD.mode==="food",cl=LD.mode==="client"||fo,wk=LD.kind==="faim"?"restaurant":LD.kind==="colis"?"expéditeur":"client",who=fo?"Votre livreur":(cl?"Votre moto":(wk==="expéditeur"?"L’expéditeur":"Le "+wk));
+  if(!LD.c||!LD.d)return cl?(fo?"📡 En attente de la position du livreur…":"📡 En attente de la position du motard…"):"📍 Position "+(wk==="client"?"du client":wk==="restaurant"?"du restaurant":"de l’expéditeur")+" indisponible : appelez-le.";
   var km=LD.route?LD.route.km:hav(LD.c,LD.d);
-  if(km<0.1)return who+(cl?" est arrivée.":" est tout près.");
+  if(km<0.1)return who+(fo?" est arrivé.":cl?" est arrivée.":" est tout près.");
   var old=LD.seen&&(Date.now()-new Date(LD.seen).getTime()>90000);
   return (cl?"🏍️ ":"📍 ")+who+" est à "+km.toFixed(1).replace(".",",")+" km · environ "+(LD.route?LD.route.min:Math.max(1,Math.round(km/20*60)))+" min"+(old?" (position ancienne)":"");
 }
 function mapHtml(mode,r){
-  LD.endTrip=false;LD.wait=false;LD.mode=mode;LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
-  if(mode==="client"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
+  LD.endTrip=false;LD.wait=false;LD.mode=mode;LD.kind=rkind(r);LD.route=null;LD.status=r.status;LD.fromName=r.from_place||"";LD.veh=r.vehicle||"moto";
+  if(mode==="client"||mode==="food"){LD.c=r.from_lat!=null?{lat:r.from_lat,lng:r.from_lng}:null;LD.d=r.driver_lat!=null?{lat:r.driver_lat,lng:r.driver_lng}:null;LD.seen=r.driver_seen_at}
   else{LD.c=r.client_lat!=null?{lat:r.client_lat,lng:r.client_lng}:null;LD.d=pos?{lat:pos.lat,lng:pos.lng}:null;LD.seen=null}
   if(!LD.c&&!LD.d)return '<div class="meta" id="eta">'+esc(etaText())+"</div>";
   return '<div class="mapw"><div id="map" class="map tall"></div><div class="etab" id="eta"><b>'+esc(etaText())+'</b></div><button class="recb" data-recenter="1" aria-label="Recentrer">⌖</button>'+(mode==="driver"&&LD.c?'<a class="navfab" data-app="'+mapsPref()+'" href="'+navUrl(mapsPref(),LD.c.lat,LD.c.lng)+'" target="_blank" rel="noopener" aria-label="Ouvrir dans '+MAPN[mapsPref()]+'">'+ARROW+"</a>":"")+'</div>';
@@ -670,7 +678,7 @@ function moveMarker(m,lat,lng){
 function bubble(){
   if(!live.cm)return;
   var nm=LD.mode==="order"?(tf.from&&tf.mode==="text"?tf.from:"Ma position"):(LD.fromName||"Position du client");
-  live.cm.bindTooltip((LD.endTrip?"Destination : ":"Lieu de prise en charge : ")+nm,{permanent:true,direction:"top",className:"bub",offset:[0,-10]});
+  live.cm.bindTooltip((LD.endTrip?"Destination : ":LD.mode==="food"?"Votre position : ":"Lieu de prise en charge : ")+nm,{permanent:true,direction:"top",className:"bub",offset:[0,-10]});
 }
 function recenter(){
   if(LD.mode==="drvhome"&&tab==="home"){var c0=pos||hpos;if(c0&&live.map)live.map.setView([c0.lat,c0.lng],16);else homeLocate(true);return}
@@ -735,7 +743,11 @@ async function refreshLive(){
     if(!w||w.status!=="demande"||w.id!==LD.rid)return render();
   }
   if(LD.mode==="order"||LD.mode==="home"){await fetchMotos();return}
-  if(LD.mode==="client"){
+  if(LD.mode==="food"){
+    var FT2=null;try{FT2=ok(await db.rpc("food_track",{p_id:LD.rid}))}catch(e){}
+    if(!FT2||FT2.ride_status!==LD.status)return render();
+    LD.seen=FT2.seen;if(FT2.driver_lat!=null)setDriver({lat:FT2.driver_lat,lng:FT2.driver_lng});
+  }else if(LD.mode==="client"){
     var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(1)),r=R[0];
     if(!r||r.status!==LD.status)return render();
     LD.seen=r.driver_seen_at;
@@ -788,21 +800,22 @@ function searchUrl(t){
   return pos?"https://www.google.com/maps/search/"+q+"/@"+pos.lat+","+pos.lng+",14z":"https://www.google.com/maps/search/?api=1&amp;query="+q;
 }
 function driverStatusLine(r){
-  return r.status==="arrivee"?'<div class="meta"><b>📍 Vous êtes arrivé chez le client.</b></div>':'<div class="meta"><b>🏍️ Course en cours</b></div>';
+  var K=kw(r);return r.status==="arrivee"?'<div class="meta"><b>📍 '+K.st+'</b></div>':'<div class="meta"><b>🏍️ '+K.going+'</b></div>';
 }
 function driverActions(r){return driverActions0(r)+sosBox(r,"driver")}
 function driverActions0(r){
-  if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 Je suis arrivé</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
-  if(r.status==="arrivee")return '<div class="meta">Quand le client est avec vous, validez la prise en charge.</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ Client pris en charge</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
+  var K=kw(r);
+  if(r.status==="acceptee")return navBtns(r)+'<button class="btn" data-act="rarr" data-id="'+r.id+'">📍 '+K.arr+'</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
+  if(r.status==="arrivee")return '<div class="meta">'+K.hint+'</div><button class="btn" data-act="rstart" data-id="'+r.id+'">✅ '+K.btn+'</button>'+'<button class="btn sec" data-act="rdcancel" data-id="'+r.id+'">✖ Annuler cette course</button>';
   var dn=r.to_lat!=null?goBtns(r.to_lat,r.to_lng,"Vers la destination"):"";
-  return '<div class="meta">📡 Gardez l’application ouverte : le passager suit votre trajet jusqu’à l’arrivée.</div>'+dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 Course terminée</button>';
+  return '<div class="meta">📡 Gardez l’application ouverte : '+K.track+'</div>'+dn+'<button class="btn" data-act="rfin" data-id="'+r.id+'">🏁 '+K.fin+'</button>';
 }
 function navBtns(r){
   if(!("client_lat" in r))return '<div class="er">⚠ La base de données n’est pas à jour (script « suivi »).</div>';
   if(r.client_lat==null){
-    return '<div class="meta">Le client n’a pas partagé sa position GPS : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn go" data-app="'+mapsPref()+'" href="'+searchApp(r.from_place)+'" target="_blank" rel="noopener">'+ARROW+" Chercher « "+esc(r.from_place)+" » · "+MAPN[mapsPref()]+"</a>";
+    return '<div class="meta">'+({faim:"Le restaurant n’a pas partagé sa position GPS",colis:"L’expéditeur n’a pas partagé sa position GPS",course:"Le client n’a pas partagé sa position GPS"})[rkind(r)]+' : appelez-le, ou cherchez le lieu indiqué.</div><a class="btn go" data-app="'+mapsPref()+'" href="'+searchApp(r.from_place)+'" target="_blank" rel="noopener">'+ARROW+" Chercher « "+esc(r.from_place)+" » · "+MAPN[mapsPref()]+"</a>";
   }
-  return goBtns(r.client_lat,r.client_lng,"Vers le client");
+  return goBtns(r.client_lat,r.client_lng,({faim:"Vers le restaurant",colis:"Vers l’expéditeur",course:"Vers le client"})[rkind(r)]);
 }
 var avail=false,watchId=null,pos=null,sendT=null,lastPush=0,locMsg="📡 En attente de la position…";
 async function pushLoc(){
@@ -1056,10 +1069,10 @@ function layOf(RQ){return RQ?"req:"+RQ.r.id+":"+RQ.n:"home"}
 function activeCard(r,PD,PYD){
   var st=r.status,h='<div class="card" style="border-color:var(--ac)">';
   var cl='<div class="meta"><b>'+esc(r.client_name)+"</b> · "+telLink(r.client_phone)+" · "+fm(r.price)+'</div><div class="meta">Paiement : '+payLabel(PYD[r.id])+(PD[r.id]?PAYC:"")+"</div>"+parcelLine(PD[r.id],1);
-  var lock='<div class="lock">🔒 La destination s’affichera après « Client pris en charge ».</div>';
-  if(st==="acceptee")h+='<div class="stepb s1">1 · Allez chercher le client<small>Ne partez pas encore vers la destination</small></div><div class="pk1"><i>PRISE EN CHARGE</i><b>📍 '+esc(r.from_place)+"</b></div>"+cl+mapHtml("driver",r)+driverActions(r)+lock;
-  else if(st==="arrivee")h+='<div class="stepb s3">Le client est avec vous ?</div><div class="pk1"><i>PRISE EN CHARGE</i><b>📍 '+esc(r.from_place)+"</b></div>"+cl+driverActions(r)+lock;
-  else h+='<div class="stepb s2">2 · Emmenez le client à destination<small>Suivez l’itinéraire vers la destination</small></div><div class="pk2"><i>DESTINATION</i><b>🏁 '+esc(r.to_place)+"</b></div>"+cl+driverActions(r);
+  var K=kw(r),lock='<div class="lock">🔒 '+K.lock+'</div>';
+  if(st==="acceptee")h+='<div class="stepb s1">'+K.s1+'<small>'+K.s1s+'</small></div><div class="pk1"><i>PRISE EN CHARGE</i><b>📍 '+esc(r.from_place)+"</b></div>"+cl+mapHtml("driver",r)+driverActions(r)+lock;
+  else if(st==="arrivee")h+='<div class="stepb s3">'+K.s3+'</div><div class="pk1"><i>PRISE EN CHARGE</i><b>📍 '+esc(r.from_place)+"</b></div>"+cl+driverActions(r)+lock;
+  else h+='<div class="stepb s2">'+K.s2+'<small>'+K.s2s+'</small></div><div class="pk2"><i>DESTINATION</i><b>🏁 '+esc(r.to_place)+"</b></div>"+cl+driverActions(r);
   return h+"</div>";
 }
 function reqSheet(F,RQ){
@@ -1393,6 +1406,7 @@ function hhmm(d){d=new Date(d);return String(d.getHours()).padStart(2,"0")+":"+S
 function fItems(o){return (o.items||[]).map(function(i){return '<div class="fln"><span>'+i.q+" × "+esc(i.name)+"</span><span>"+fm(i.price*i.q)+"</span></div>"}).join("")}
 function fDone(o,ds){var s=ds&&ds.ride_status;return ["refusee","expiree","annulee"].indexOf(o.status)>=0||(["acceptee","prete"].indexOf(o.status)>=0&&(s==="terminee"||s==="annulee"||Date.now()-new Date(o.created_at)>3*3600e3))}
 function fLabel(o,ds){var s=ds&&ds.ride_status;if(o.status==="refusee")return"Refusée par le restaurant";if(o.status==="expiree")return"Sans réponse du restaurant";if(o.status==="annulee")return"Annulée";if(s==="terminee")return"✅ Livrée";if(s==="annulee")return"Livraison annulée";if(Date.now()-new Date(o.created_at)>3*3600e3)return"Non livrée";return"En cours"}
+function fdLineC(o,ds){var s=ds&&ds.ride_status,d=ds&&ds.driver_name?esc(String(ds.driver_name).split(" ")[0]):"Le livreur";if(o.status==="nouvelle")return"";if(s==="acceptee"||s==="arrivee")return"🏍️ "+d+" vient vers vous.";if(s==="en_cours")return"🏍️ "+d+" vient vers vous avec votre commande.";if(s==="terminee")return"✅ Livrée.";if(s==="annulee")return"Livraison annulée.";return"🔎 Recherche d’un livreur Tiak-Tiak…"}
 function fdLine(o,ds){var s=ds&&ds.ride_status,d=ds&&ds.driver_name?esc(String(ds.driver_name).split(" ")[0]):"Le livreur";if(o.status==="nouvelle")return"";if(s==="acceptee")return"🏍️ "+d+" va chercher la commande.";if(s==="arrivee")return"🏍️ "+d+" est au restaurant.";if(s==="en_cours")return"🏍️ "+d+" est en route vers le client.";if(s==="terminee")return"✅ Livrée.";if(s==="annulee")return"Livraison annulée.";return"🔎 Recherche d’un livreur Tiak-Tiak…"}
 function cityOf(la,ln){if(la==null||ln==null)return null;var o={lat:+la,lng:+ln},b=null,bd=1e9,v=null,vd=1e9;VILLES.forEach(function(x){var d=hav(o,{lat:x[1],lng:x[2]});if(x[3]){if(d<vd){vd=d;v=x[0]}}else if(d<bd){bd=d;b=x[0]}});return bd<=40?b:(vd<=15?v:null)}
 function fKm(r){if(!hpos||r.lat==null||r.lng==null)return null;var d=hav(hpos,{lat:+r.lat,lng:+r.lng});return d>150?null:d}
@@ -1443,7 +1457,9 @@ async function faimView(){
     if(act.status==="nouvelle")h+='<div class="wbn">⏳ En attente de la réponse du restaurant… <div class="meta" style="margin:4px 0 0">Sans réponse en 5 minutes, la commande est annulée automatiquement.</div></div>';
     else if(act.status==="acceptee")h+='<div class="wbn" style="background:#e3f3e6;color:#1f6a35">👨‍🍳 Commande acceptée. Prête vers <b>'+hhmm(new Date(new Date(act.answered_at).getTime()+act.prep_min*60000))+'</b> (≈ '+act.prep_min+' min).</div>';
     else h+='<div class="wbn" style="background:#e3f3e6;color:#1f6a35">✅ Votre commande est prête.</div>';
-    var dl=fdLine(act,ds);if(dl)h+='<div style="margin:10px 0;font-weight:700">'+dl+"</div>";
+    var dl=fdLineC(act,ds);if(dl)h+='<div style="margin:10px 0;font-weight:700">'+dl+"</div>";
+    var ft=null;if(ds&&["acceptee","arrivee","en_cours"].indexOf(ds.ride_status)>=0){try{ft=ok(await db.rpc("food_track",{p_id:act.id}))}catch(e){ft=null}}
+    if(ft&&ft.dest_lat!=null){h+=mapHtml("food",{status:ds.ride_status,from_lat:ft.dest_lat,from_lng:ft.dest_lng,driver_lat:ft.driver_lat,driver_lng:ft.driver_lng,driver_seen_at:ft.seen,from_place:act.deliver_to||"Votre position",vehicle:"moto"});LD.rid=act.id}
     h+=fItems(act)+'<div class="fln"><span>Livraison</span><span>'+fm(act.delivery_fee)+'</span></div><div class="fln" style="border:0"><b>Total à payer au livreur</b><b>'+fm(act.total)+'</b></div><div class="meta">Paiement en espèces à la livraison. Wave et Orange Money arrivent bientôt.</div>';
     if(act.status==="nouvelle"){h+='<button class="btn sec" data-act="fcancel" data-id="'+act.id+'">Annuler la commande</button>';
       if(mins>=2)h+='<a class="btn sec" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/221775798091?text='+encodeURIComponent("Bonjour Trip Teranga, mon restaurant ne répond pas à ma commande P’tite faim n°"+act.id+".")+'">💬 Le restaurant ne répond pas ? Prévenir Trip Teranga</a>'}
@@ -1907,13 +1923,13 @@ async function act(a,id,el){
   if(a==="mute"){RING.muted=true;ringAuStop();if(RQO.F)rqoShow(RQO.F);return}
   if(a==="rnext"){var ix=DH.ids.indexOf(DH.sel);DH.sel=DH.ids[(ix+1)%DH.ids.length];return}
   if(a==="avail"){if(!avail){ringInit();avail=true;if(!startTrack())avail=false;else{wakeOn();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}}else stopTrack();return}
-  if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say("Le client est prévenu de votre arrivée.",1);return}
-  if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say("Course démarrée.",1);return}
+  if(a==="rarr"){ok(await db.rpc("arrive_ride",{p_id:+id}));say(kw({id:+id}).arrT,1);return}
+  if(a==="rstart"){ok(await db.rpc("start_ride",{p_id:+id}));say(kw({id:+id}).startT,1);return}
   if(a==="rrefuse"){rqoHide();ok(await db.rpc("refuse_ride",{p_id:+id}));say("Course refusée.",1);return}
   if(a==="rcancel"){ok(await db.rpc("cancel_ride",{p_id:+id}));say("Course annulée.",1);return}
   if(a==="racc"){rqoHide();var okk=ok(await db.rpc("accept_ride",{p_id:+id}));say(okk?"Course acceptée.":"Cette course a déjà été prise.",!!okk);return}
   if(a==="rdcancel"){if(!confirm("Annuler cette course ? Elle sera proposée à un autre conducteur."))return;var rc=ok(await db.rpc("driver_cancel_ride",{p_id:+id}));say(rc?"Course annulée : elle est proposée à un autre conducteur.":"Impossible d’annuler : la course est déjà en cours ou terminée.",!!rc);return}
-  if(a==="rfin"){ok(await db.rpc("finish_ride",{p_id:+id}));say("Course terminée.",1);return}
+  if(a==="rfin"){ok(await db.rpc("finish_ride",{p_id:+id}));say(kw({id:+id}).finT,1);return}
   if(a==="bcancel"){
     var bq=ok(await db.rpc("booking_cancel",{p_id:+id,p_do:false}));
     if(!bq||!bq.ok){say(({introuvable:"Réservation introuvable.",deja:"Cette réservation ne peut plus être annulée.",parti:"Le départ est déjà passé.",connexion:"Reconnectez-vous puis réessayez."})[bq&&bq.err]||"Annulation impossible pour le moment.");return}
@@ -1995,7 +2011,7 @@ document.addEventListener("change",function(e){if(e.target.id==="fcity"){FD.city
     if(SHARE){var a2=document.activeElement;if(document.getElementById("map"))refreshShare().catch(function(){});else if(["acceptee","arrivee","en_cours"].indexOf(LD.status)>=0)render();return}
     if(!me)return;
     if(rest&&rest.status==="ok")foodPoll().catch(function(){});
-    if(tab==="faim"&&FD.live){var af=document.activeElement;if(!(af&&/INPUT|SELECT|TEXTAREA/.test(af.tagName)))render();return}
+    if(tab==="faim"&&FD.live){var af=document.activeElement;if(!(af&&/INPUT|SELECT|TEXTAREA/.test(af.tagName))){if(LD.mode==="food"&&document.getElementById("map"))refreshLive().catch(function(){});else render()}return}
     if(tab==="home"&&LD.mode==="drvhome"||tab==="home"&&DH.hasMine&&isDrvHome()){var a0=document.activeElement;if(a0&&/INPUT|SELECT|TEXTAREA/.test(a0.tagName))return;refreshDriverHome().catch(function(){});return}
     var live=tab==="tiak"||(tab==="home"&&!!hpos&&mode!=="chauffeur")||(tab==="driver"&&drv&&((drv.kind==="tiak"&&dsub==="tiak")||drv.status!=="ok"));
     var a=document.activeElement;
