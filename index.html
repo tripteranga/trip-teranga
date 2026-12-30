@@ -292,7 +292,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v61.aide":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v61b.aide":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -305,7 +305,7 @@ async function render(){
   initTextMap();updateInfo();
 }
 function resetLinkView(){return '<div class="card"><h3 style="margin-top:0">Nouveau mot de passe</h3><div class="meta">Choisissez un nouveau mot de passe pour votre compte Trip Teranga (6 caractères minimum).</div><label>Nouveau mot de passe</label><input id="np1" type="password" autocomplete="new-password"><label>Répétez-le</label><input id="np2" type="password" autocomplete="new-password"><button class="btn" data-act="uselink">Changer mon mot de passe</button><div class="meta" style="margin-top:10px">Ce lien ne fonctionne qu’une fois et pendant 1 heure.</div></div>'}
-var SUP={log:null,node:"menu",team:false,thr:null,msgs:[],hand:"",sel:null,ok:true,topic:"",inbox:null,sth:null};
+var SUP={show:false,log:null,node:"menu",team:false,thr:null,msgs:[],hand:"",sel:null,ok:true,topic:"",inbox:null,sth:null};
 function supRole(){return prof&&prof.role==="resto"?"resto":(drv&&mode==="chauffeur"||prof&&prof.role==="recruteur"&&false)?"driver":"client"}
 var SN={
  client:{
@@ -354,12 +354,13 @@ async function helpView(){
   var R=supRole(),N=SN[R],nm=prof&&prof.name?String(prof.name).split(" ")[0]:"";
   if(!SUP.log)SUP.log=[{w:"bot",t:"Bonjour"+(nm?" "+nm:"")+" 👋 "+N.menu.t}];
   SUP.team=!!M;SUP.thr=M?M.id:null;SUP.msgs=M?M.msgs:[];
-  var h='<h3 style="margin-top:6px">🤝 Aide</h3><div class="card"><div class="sup">'+SUP.log.map(function(x){return supBub(x.w,x.t)}).join("");
+  if(!SUP.show)return fb.replace(/<\/div><\/div>$/,'<button class="sbt" style="margin:14px 0 0" data-act="suphelp">🤝 Support'+(M?" · conversation en cours":"")+'<small style="display:block;font-weight:400;opacity:.75">Assistant et messagerie avec l’équipe</small></button></div></div>');
+  var h='<button class="tag" style="border:0;margin-top:6px" data-act="suphome">← Retour</button><h3 style="margin-top:6px">🤝 Support</h3><div class="card"><div class="sup">'+SUP.log.map(function(x){return supBub(x.w,x.t)}).join("");
   if(M){h+=SUP.msgs.map(function(m){return supBub(m.s,m.b,m.n)}).join("");if(M.status==="ouvert")h+='<div class="meta" style="text-align:center">⏳ L’équipe a bien reçu votre message.</div>'}
   h+="</div>";
   if(!M){var nd=N[SUP.node]||N.menu;h+=nd.b.map(function(b){return '<button class="sbt" data-act="supn" data-id="'+b[0]+'">'+b[1]+"</button>"}).join("")+'<button class="sbt wa" data-act="supteam">💬 Parler à l’équipe</button>'}
   h+='<div class="sin"><input id="supin" type="text" placeholder="Écrire un message…" autocomplete="off"><button data-act="supsend">➤</button></div></div>';
-  return h+'<div class="meta" style="text-align:center;margin:10px 0">Ou directement :</div>'+wa}
+  return h}
 async function supInbox(){
   var L=null;try{L=ok(await db.rpc("support_inbox"))}catch(e){return""}
   if(!L)return"";var n=L.filter(function(t){return t.status!=="ferme"&&t.last_from==="user"}).length;
@@ -2036,6 +2037,8 @@ async function act(a,id,el){
   if(a==="supn"){var nd0=(SN[supRole()]||SN.client)[id];if(!nd0)return;SUP.log.push({w:"me",t:el?el.textContent.trim():id});SUP.log.push({w:"bot",t:nd0.t});SUP.node=id;return}
   if(a==="supteam"){var cx=await supCtx();ok(await db.rpc("support_open",{p_topic:SUP.log.filter(function(x){return x.w==="me"}).map(function(x){return x.t}).slice(-1)[0]||"Demande d’aide",p_ctx:cx}));SUP.node="menu";return}
   if(a==="supsend"){var tx=v("supin").trim();if(!tx)return;if(SUP.team&&SUP.thr){ok(await db.rpc("support_send",{p_thread:SUP.thr,p_body:tx}));return}SUP.log.push({w:"me",t:tx});var k=supMatch(tx),N0=SN[supRole()];if(k){SUP.log.push({w:"bot",t:N0[k].t});SUP.node=k}else{SUP.log.push({w:"bot",t:"Je n’ai pas bien compris. Choisissez un sujet ci-dessous, ou parlez à l’équipe."});SUP.node="menu"}return}
+  if(a==="suphelp"){SUP.show=true;return}
+  if(a==="suphome"){SUP.show=false;return}
   if(a==="supsel"){SUP.sel=+id;return}
   if(a==="supback"){SUP.sel=null;return}
   if(a==="supreply"){var tr=v("supr").trim();if(!tr)return;ok(await db.rpc("support_send",{p_thread:+id,p_body:tr}));return}
@@ -2105,7 +2108,7 @@ document.addEventListener("click",async function(e){
   try{await act(b.dataset.act,b.dataset.id,b)}catch(err){var m=err.message||String(err);if(/Invalid login/i.test(m))m="Numéro ou mot de passe incorrect.";else if(/already registered/i.test(m))m="Ce numéro a déjà un compte.";else if(/at least 6|Password should/i.test(m))m="Mot de passe trop court (6 caractères minimum).";else if(/banned/i.test(m))m="Ce compte est suspendu. Contactez Trip Teranga au +221 77 579 80 91.";else if(/not confirmed/i.test(m))m="Compte non confirmé : contactez l’équipe.";say(m)}
   render();
 });
-setInterval(function(){if(!me||document.hidden)return;var af=document.activeElement;if(af&&/INPUT|SELECT|TEXTAREA/.test(af.tagName))return;if(tab==="help"&&SUP.team||tab==="admin"&&isStaff())render()},9000);
+setInterval(function(){if(!me||document.hidden)return;var af=document.activeElement;if(af&&/INPUT|SELECT|TEXTAREA/.test(af.tagName))return;if(tab==="help"&&SUP.team&&SUP.show||tab==="admin"&&isStaff())render()},9000);
 document.addEventListener("input",function(e){
   if(e.target.id==="fdest"){clearTimeout(fsugT);var qv=e.target.value;fsugT=setTimeout(function(){fSuggest(qv)},300);return}
   var k=e.target.dataset&&e.target.dataset.f;
