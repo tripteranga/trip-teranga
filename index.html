@@ -292,7 +292,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v60b.code":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me||SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v60c.code":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -672,7 +672,7 @@ function extras(m){
     (RPIN||[]).forEach(function(r){
       if(!canOrd){add("🍲 "+r.name,r.lat,r.lng,"r");return}
       if(!b.contains([r.lat,r.lng]))return;
-      var mk=L.marker([r.lat,r.lng],{keyboard:false,icon:L.divIcon({className:"",html:'<div class="pn r rc"><b>🍲 '+esc(r.name)+' · Commander</b><i></i></div>',iconSize:[0,0]})}).addTo(g);
+      var mk=L.marker([r.lat,r.lng],{keyboard:false,icon:L.divIcon({className:"",html:'<div class="pn r rc" data-act="fmap" data-id="'+r.id+'"><b>🍲 '+esc(r.name)+' · Commander</b><i></i></div>',iconSize:[0,0]})}).addTo(g);
       mk.on("click",function(){FD.cart={};FD.rid=r.id;FD.sub="menu";FD.fee=null;tab="faim";render()})});
     OSML.forEach(function(e){add(e.name,e.lat,e.lng,"",e.kind)});
   }
@@ -1743,6 +1743,7 @@ async function act(a,id,el){
   if(a==="sos"){if(SOSO[id]){delete SOSO[id];return}SOSO[id]=1;SOSP=null;try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(g){SOSP={lat:g.coords.latitude,lng:g.coords.longitude};if(SOSO[id])render()},function(){},{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}catch(e){}return}
   if(a==="faim"){if(!me){authMode="in";tab="auth";say("Connectez-vous pour commander.");return}if(mode==="chauffeur"){mode="passager";setMode()}tab="faim";FD.sub="list";return}
   if(/^f/.test(a)&&FD.sub==="cart")fSave();
+  if(a==="fmap"){if(FD.rid!==+id)FD.cart={};FD.rid=+id;FD.sub="menu";FD.fee=null;tab="faim";sel=null;done=null;return}
   if(a==="fopen"){if(FD.rid!==+id)FD.cart={};FD.rid=+id;FD.sub="menu";FD.fee=null;return}
   if(a==="fother"){FD.other=!FD.other;return}
   if(a==="fpick"){var pk=FD.sug[+id];if(!pk)return;FD.pos={lat:+pk.lat,lng:+pk.lng};FD.dlab=String(pk.name||"");FD.dq="";FD.sug=[];lpAdd(pk);lpSave();await fQuote();return}
