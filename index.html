@@ -191,7 +191,24 @@ nav .bn button.on{background:#14532D;color:#fff}
 .aide .ab p{margin:0 0 10px;color:var(--mut);font-size:14px}
 .aide .ab a{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--bd);border-radius:12px;color:var(--tx);text-decoration:none;font-weight:700;font-size:15px;background:var(--bg)}
 .aide .ab a small{display:block;font-weight:400;color:var(--mut);font-size:13px}
-.pi{order:2;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;background:#fff;border:1px solid #c9cedc;margin-top:1px;filter:grayscale(1);opacity:.9}.pk b{background:none!important;box-shadow:none!important;padding:0!important;font-size:9.5px!important;font-weight:600!important;color:#7b8294!important;text-shadow:0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6}.pn{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.pn b{background:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 4px #0003;white-space:nowrap;color:#163a1e}.pn i{order:2;width:10px;height:10px;border-radius:50%;background:#1f7a35;border:2px solid #fff;margin-top:2px;box-shadow:0 1px 3px #0005}.pn.r i{background:#e0702f}.pn.rc{pointer-events:auto;cursor:pointer}.satbtn{background:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;color:#1f7a35;cursor:pointer}.satbtn.on{background:#1f7a35;color:#fff}@media print{body>*:not(#docov){display:none!important}#docov{position:static!important;overflow:visible!important}.noprint{display:none!important}}</style>
+.pi{order:2;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;background:#fff;border:1px solid #c9cedc;margin-top:1px;filter:grayscale(1);opacity:.9}.pk b{background:none!important;box-shadow:none!important;padding:0!important;font-size:9.5px!important;font-weight:600!important;color:#7b8294!important;text-shadow:0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6,0 0 2px #eef0f6}.pn{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.pn b{background:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 4px #0003;white-space:nowrap;color:#163a1e}.pn i{order:2;width:10px;height:10px;border-radius:50%;background:#1f7a35;border:2px solid #fff;margin-top:2px;box-shadow:0 1px 3px #0005}.pn.r i{background:#e0702f}.pn.rc{pointer-events:auto;cursor:pointer}.satbtn{background:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;color:#1f7a35;cursor:pointer}.satbtn.on{background:#1f7a35;color:#fff}@media print{body>*:not(#docov){display:none!important}#docov{position:static!important;overflow:visible!important}.noprint{display:none!important}}
+body.fullmap{padding:0!important;max-width:none}
+body.fullmap header{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:900;padding:6px 10px;background:rgba(250,247,240,.93);border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.fullmap header h1{font-size:19px!important}
+body.fullmap .fmgr,body.fullmap .sub{display:none}
+body.fullmap .mapw{position:fixed;left:0;right:0;top:0;bottom:0;z-index:0}
+body.fullmap .mapw .map.home{height:100dvh;min-height:0;margin:0;border:0;border-radius:0}
+body.fullmap .mapw .earn{top:calc(78px + env(safe-area-inset-top,0px))}
+body.fullmap .mapw .eye{top:calc(78px + env(safe-area-inset-top,0px))}
+body.fullmap .leaflet-control-zoom{display:none}
+body.fullmap .leaflet-bottom.leaflet-right{bottom:calc(1px + env(safe-area-inset-bottom,0px))}
+body.fullmap .mapw .gobtn{bottom:calc(232px + env(safe-area-inset-bottom,0px))}
+body.fullmap .mapw .recb{bottom:calc(244px + env(safe-area-inset-bottom,0px))}
+.fmc{display:none}
+body.fullmap .fmc{display:block;position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:40;background:rgba(250,247,240,.96);border-radius:22px;padding:8px 14px 12px;box-shadow:0 8px 28px rgba(0,0,0,.2);max-height:38vh;overflow:auto}
+body.fullmap .fmc .srch{margin:4px 0 2px}
+body.fullmap .fmc .meta{margin:4px 0 0}
+</style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -327,7 +344,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?(prof&&prof.name?'<button class="chip" data-tab="profile"><i>'+esc(String(prof.name).trim().charAt(0).toUpperCase())+'</i>'+esc(String(prof.name).trim().split(/\s+/).map(function(w,i){return i?w.charAt(0).toUpperCase()+".":w}).slice(0,2).join(" "))+'<u></u></button>':''):SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"&&(prof.role==="patron"||prof.role==="employe"||prof.role==="resto"||prof.role==="recruteur")?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v76.fete":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?(prof&&prof.name?'<button class="chip" data-tab="profile"><i>'+esc(String(prof.name).trim().charAt(0).toUpperCase())+'</i>'+esc(String(prof.name).trim().split(/\s+/).map(function(w,i){return i?w.charAt(0).toUpperCase()+".":w}).slice(0,2).join(" "))+'<u></u></button>':''):SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"&&(prof.role==="patron"||prof.role==="employe"||prof.role==="resto"||prof.role==="recruteur")?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v77.carte":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -335,6 +352,7 @@ async function render(){
   var oldt=document.querySelector("body>.toast");if(oldt)oldt.remove();
   if(tn){var td=document.createElement("div");td.innerHTML=tn;var te=td.firstChild;document.body.appendChild(te);setTimeout(function(){if(te.parentNode)te.parentNode.removeChild(te)},5200)}
   var shownav=!!me&&tab!=="auth"&&!SHARE;document.body.classList.toggle("hasnav",shownav);var bn=document.getElementById("bnav");if(bn)bn.innerHTML=shownav?bnavHtml():"";
+  document.body.classList.toggle("fullmap",!!document.querySelector(".map.home.fm"));
   initMap();
   initPlacesMap();
   initTextMap();updateInfo();
@@ -1256,7 +1274,7 @@ async function driverHomeView(){
   var F=await tiakFeed();
   if(F.mine.length&&!avail&&watchId==null){avail=true;if(!startTrack())avail=false}
   var fn=prof&&prof.name?String(prof.name).split(" ")[0]:"";
-  var h='<div class="meta" style="margin:2px 0 0"><b style="font-size:20px;color:var(--tx)">Bienvenue'+(fn?", "+esc(fn):"")+' ! 👋</b></div>';
+  var h='<div class="meta fmgr" style="margin:2px 0 0"><b style="font-size:20px;color:var(--tx)">Bienvenue'+(fn?", "+esc(fn):"")+' ! 👋</b></div>';
   DH.hasMine=F.mine.length>0;DH.nOpen=F.open.length;
   if(avail&&!F.mine.length&&F.open.length)ringOn();else ringOff();
   rqoShow(F);
@@ -1270,7 +1288,8 @@ async function driverHomeView(){
   }
   homeLocate(false);
   LD.wait=false;LD.mode="drvhome";LD.c=null;LD.d=null;LD.route=null;LD.dest=null;LD.trip=null;
-  h+='<div class="mapw"><div id="map" class="map home"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+earnTxt(F.gain)+'</span></button>'+eyeBtn()+'<button class="recb" data-recenter="1" aria-label="Ma position">⌖</button><button class="gobtn'+(avail?" stop":"")+'" data-act="avail">'+(avail?"STOP":"GO")+"</button></div>";
+  h+='<div class="mapw"><div id="map" class="map home fm"></div><button class="earn" data-tab="profile" aria-label="Voir mon historique"><small>Aujourd’hui</small><span id="earn">'+earnTxt(F.gain)+'</span></button>'+eyeBtn()+'<button class="recb" data-recenter="1" aria-label="Ma position">⌖</button><button class="gobtn'+(avail?" stop":"")+'" data-act="avail">'+(avail?"STOP":"GO")+"</button></div>";
+  h+='<div class="fmc">';
   if(avail){
     h+='<div class="srch">Recherche de courses<span class="dots"><i>.</i><i>.</i><i>.</i></span></div><div class="sbar"></div><div class="meta" style="text-align:center">🔔 Sonnerie active. Gardez l’application ouverte, écran allumé.</div>';
     if(/^⚠|refus|indispon|Délai/.test(locMsg))h+='<div class="meta" style="text-align:center">'+esc(locMsg)+"</div>";
@@ -1278,7 +1297,7 @@ async function driverHomeView(){
     h+='<div class="meta" style="text-align:center">Vous êtes hors ligne. Touchez <b>GO</b> pour recevoir des courses.</div>';
     if(hDenied)h+='<div class="meta" style="text-align:center">📍 Position non autorisée. Autorisez la localisation dans Réglages.</div>';
   }
-  return h+'<div id="dfeed">'+(avail?feedHtmlOf(F):"")+"</div>";
+  return h+'<div id="dfeed">'+(avail?feedHtmlOf(F):"")+"</div></div>";
 }
 async function refreshDriverHome(){
   if(DH.hasMine){if(document.getElementById("map"))await refreshLive();else await render();return}
