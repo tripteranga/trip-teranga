@@ -260,7 +260,9 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function fm(n){return Number(n).toLocaleString("fr-FR")+" FCFA"}
 function dt(s){return new Date(s).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}
 function opts(sel0,all){return (all?'<option value="">Toutes</option>':"")+cities.map(function(c){return "<option"+(c===sel0?" selected":"")+">"+esc(c)+"</option>"}).join("")}
-function isStaff(){return prof&&(prof.role==="employe"||prof.role==="patron")}
+function isStaff(){return prof&&(prof.role==="employe"||prof.role==="adjoint"||prof.role==="patron")}
+function isDeputy(){return !!prof&&prof.role==="adjoint"}
+function isBoss(){return !!prof&&(prof.role==="patron"||prof.role==="adjoint")}
 function tomorrow(h){var d=new Date();d.setDate(d.getDate()+1);d.setHours(h,0,0,0);var p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":00"}
 var CTRY=[["SN","Sénégal","221"],["ML","Mali","223"],["GN","Guinée","224"],["GM","Gambie","220"],["MR","Mauritanie","222"],["CI","Côte d’Ivoire","225"],["GW","Guinée-Bissau","245"],["BF","Burkina Faso","226"],["BJ","Bénin","229"],["TG","Togo","228"],["NE","Niger","227"],["CV","Cap-Vert","238"],["GH","Ghana","233"],["NG","Nigeria","234"],["FR","France","33"],["BE","Belgique","32"],["ES","Espagne","34"],["IT","Italie","39"],["DE","Allemagne","49"],["GB","Royaume-Uni","44"],["CH","Suisse","41"],["LU","Luxembourg","352"],["PT","Portugal","351"],["NL","Pays-Bas","31"],["US","États-Unis","1"],["CA","Canada","1"]];
 function flag(k){return String.fromCodePoint(127397+k.charCodeAt(0),127397+k.charCodeAt(1))}
@@ -339,7 +341,7 @@ function bnavHtml(){
     return '<div class="bn">'+rn.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'" aria-label="'+x[1]+'">'+x[2]+"<span>"+x[1]+"</span></button>"}).join("")+"</div>"}
   if(isResto()){var ri=[["orders","Commandes",'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>'],["menu","Menu",'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'],["sales","Ventes",'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>'],["settings","Réglages",'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>']];
     return '<div class="bn">'+ri.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'" aria-label="'+x[1]+'">'+x[2]+"<span>"+x[1]+"</span></button>"}).join("")+"</div>"}
-  var g=tab==="home"?"home":tab==="help"?"help":(tab==="profile"||tab==="admin"||tab==="owner"||tab==="ocourses"||tab==="ofin"||tab==="ochf"||tab==="ocl"||tab==="oprix"||tab==="orap"||tab==="oadm"||tab==="resto")?"profile":"services";
+  var g=tab==="home"?"home":tab==="help"?"help":(tab==="profile"||tab==="admin"||tab==="owner"||tab==="ocourses"||tab==="ofin"||tab==="ochf"||tab==="ocl"||tab==="oprix"||tab==="orap"||tab==="oadm"||tab==="opay"||tab==="resto")?"profile":"services";
   var it=[["home","Accueil",'<svg viewBox="0 0 24 24"><path d="M3 11l9-7.5L21 11"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>'],
     ["services","Services",'<svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="19" r="1.2"/><circle cx="12" cy="19" r="1.2"/><circle cx="19" cy="19" r="1.2"/></svg>'],
     ["profile","Profil",'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>'],
@@ -348,7 +350,7 @@ function bnavHtml(){
 }
 async function render(){
   var wel=!me&&tab==="home"&&!SHARE&&!RESETTOK;document.body.classList.toggle("wel",wel);
-  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?(prof&&prof.name?'<button class="chip" data-tab="profile"><i>'+esc(String(prof.name).trim().charAt(0).toUpperCase())+'</i>'+esc(String(prof.name).trim().split(/\s+/).map(function(w,i){return i?w.charAt(0).toUpperCase()+".":w}).slice(0,2).join(" "))+'<u></u></button>':''):SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"&&(prof.role==="patron"||prof.role==="employe"||prof.role==="resto"||prof.role==="recruteur")?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="resto"||prof.role==="recruteur"?" · v78.solde":"")+"</div>":"")+nav();
+  var h=wel?"":(!me&&tab==="auth")?'<header style="justify-content:center"><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1></header>':'<header><h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;border:1px solid var(--bd)"> Trip Teranga</h1><span>'+(me?(prof&&prof.name?'<button class="chip" data-tab="profile"><i>'+esc(String(prof.name).trim().charAt(0).toUpperCase())+'</i>'+esc(String(prof.name).trim().split(/\s+/).map(function(w,i){return i?w.charAt(0).toUpperCase()+".":w}).slice(0,2).join(" "))+'<u></u></button>':''):SHARE?'':'<button class="lnk a" data-tab="auth">Se connecter</button>')+'</span></header><p class="sub">Voyagez ensemble dans tout le Sénégal</p>'+(me&&prof&&tab!=="home"&&(prof.role==="patron"||prof.role==="adjoint"||prof.role==="employe"||prof.role==="resto"||prof.role==="recruteur")?'<div class="meta" style="margin:-4px 0 6px">Connecté : <b>'+esc(prof.name)+"</b> ("+(prof.role==="patron"?"patron":prof.role==="adjoint"?"adjointe":prof.role==="employe"?"employé":prof.role==="resto"?"restaurant":prof.role==="recruteur"?"recruteur":mode)+")"+(prof.role==="patron"||prof.role==="adjoint"||prof.role==="resto"||prof.role==="recruteur"?" · v79.adjointe":"")+"</div>":"")+nav();
   var body;
   try{body=await view()}catch(e){body='<div class="er">'+esc(e.message||e)+"</div>"}
   var n=note?'<div class="'+(note.g?"okm":"er")+'">'+esc(note.t)+"</div>":"",tn=note?'<div class="toast '+(note.g?"ok":"bad")+'" role="status">'+(note.g?"✔ ":"⚠ ")+esc(note.t)+"</div>":"";note=null;
@@ -444,10 +446,11 @@ async function view(){
   if(tab==="tiak")return tiakView();
   if(tab==="driver")return driverView();
   if(tab==="admin"&&isStaff())return adminView();
+  if((tab==="owner"||tab==="oadm"||tab==="opay")&&isDeputy())return deputyView(tab);
   if((tab==="owner"||tab==="oprix"||tab==="oadm")&&prof&&prof.role==="patron")return ownerView(tab);
-  if(tab==="ocl"&&prof&&prof.role==="patron")return clientsView();
-  if(tab==="orap"&&prof&&prof.role==="patron")return reportsView();
-  if(tab==="ocourses"&&prof&&prof.role==="patron")return coursesView();
+  if(tab==="ocl"&&isBoss())return clientsView();
+  if(tab==="orap"&&isBoss())return reportsView();
+  if(tab==="ocourses"&&isBoss())return coursesView();
   if(tab==="ofin"&&prof&&prof.role==="patron")return financesView();
   if(tab==="ochf"&&isStaff())return driversView();
   if(tab==="faim")return faimView();
@@ -1406,7 +1409,7 @@ async function tripsView(){
 function settingsHtml(){return '<details class="hist"><summary>⚙️ Paramètres</summary><details class="card" style="margin-top:6px"><summary style="font-size:16px">🔐 Modifier mon mot de passe</summary><div class="meta">Pour votre sécurité, entrez le mot secret choisi à l’inscription.</div><label>Votre mot secret</label><input id="nmot" autocomplete="off"><label>Nouveau mot de passe (6 caractères minimum)</label><input id="npw" type="password" autocomplete="new-password"><label>Confirmer le mot de passe</label><input id="npw2" type="password" autocomplete="new-password"><button class="btn" data-act="chpw">Enregistrer le mot de passe</button></details><details class="card" style="margin-top:6px"><summary style="font-size:16px">📱 Changer mon numéro</summary><div class="meta">Votre numéro sert à vous connecter. Entrez votre mot de passe actuel pour confirmer.</div><label>Mot de passe actuel</label><input id="cpw" type="password" autocomplete="current-password"><label>Nouveau numéro</label><input id="cnum" type="tel" inputmode="tel" placeholder="77 123 45 67" autocomplete="off"><button class="btn" data-act="chphone">Changer mon numéro</button></details><details class="card" style="margin-top:6px"><summary style="font-size:16px">✉️ Mon e-mail (facultatif)</summary><div class="meta">Pour recevoir plus tard des reçus et des alertes. Il ne sert pas à vous connecter.</div><label>Adresse e-mail</label><input id="cmail" type="email" inputmode="email" autocomplete="email" value="'+esc(prof&&prof.contact_email?prof.contact_email:"")+'"><button class="btn" data-act="setemail">Enregistrer l’e-mail</button></details></details>'}
 
 var PAY={all:0};
-function frTel(p){p=String(p||"").replace(/\D/g,"");return p.length===9?p.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/,"$1 $2 $3 $4"):p}
+function frTel(p){if(/•/.test(String(p||"")))return String(p);p=String(p||"").replace(/\D/g,"");return p.length===9?p.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/,"$1 $2 $3 $4"):p}
 function pmName(m){return m==="orange"?"Orange Money":"Wave"}
 function mondayTxt(d){try{return new Date(d+"T00:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}catch(e){return d}}
 async function payCardHtml(){
@@ -1432,15 +1435,15 @@ async function payCardHtml(){
   }
   return h+'<div class="meta" style="margin:-2px 4px 4px">Les courses payées en espèces ne sont pas comptées ici : vous les avez déjà encaissées.</div>';
 }
-async function payoutsHtml(){
+async function payoutsHtml(ro){
   var O=null;try{O=ok(await db.rpc("payout_overview"))}catch(e){return '<h3>💳 Paiements chauffeurs</h3><div class="card"><div class="meta">Lancez d’abord le script « trip-teranga-soldes.sql » dans Supabase.</div></div>'}
   if(!O)return "";
   var h='<h3>💳 Paiements chauffeurs</h3>';
   if(!O.on)h+='<div class="meta" style="margin:0 4px 8px">Les soldes sont <b>désactivés</b> : les chauffeurs ne les voient pas. Activation dans Prix et réglages.</div>';
   var R=O.requests||[],Bl=O.balances||[];
-  h+='<div class="card"><b>Demandes de retrait ('+R.length+')</b>'+(R.length?R.map(function(r){return '<div class="phr"><span><b>'+esc(r.name||"(sans nom)")+'</b><br><span class="meta">'+esc(pmName(r.method))+" "+esc(frTel(r.phone))+" · "+esc(dt(r.created_at))+'</span></span><span style="text-align:right"><b>'+fm(r.amount)+'</b><br><button class="btn sm" data-act="pmpaid" data-id="'+r.id+'" data-n="'+esc(r.name||"")+'" data-a="'+r.amount+'" style="margin:4px 0 0">Payé</button> <button class="lnk" data-act="pmcancel" data-id="'+r.id+'" style="padding:0">Annuler</button></span></div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucune demande.</div>')+"</div>";
+  h+='<div class="card"><b>Demandes de retrait ('+R.length+')</b>'+(R.length?R.map(function(r){return '<div class="phr"><span><b>'+esc(r.name||"(sans nom)")+'</b><br><span class="meta">'+esc(pmName(r.method))+" "+esc(frTel(r.phone))+" · "+esc(dt(r.created_at))+'</span></span><span style="text-align:right"><b>'+fm(r.amount)+'</b>'+(ro?"":'<br><button class="btn sm" data-act="pmpaid" data-id="'+r.id+'" data-n="'+esc(r.name||"")+'" data-a="'+r.amount+'" style="margin:4px 0 0">Payé</button> <button class="lnk" data-act="pmcancel" data-id="'+r.id+'" style="padding:0">Annuler</button>')+'</span></div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucune demande.</div>')+"</div>";
   var tot=Bl.reduce(function(t,x){return t+Number(x.avail)},0);
-  h+='<div class="card"><b>À verser lundi '+esc(mondayTxt(O.monday).replace(/^lundi /,""))+' ('+fm(tot)+')</b><div class="meta">Soldes disponibles, hors demandes déjà faites. Envoyez l’argent par Wave ou Orange, puis touchez « Payé ».</div>'+(Bl.length?Bl.map(function(r){return '<div class="phr"><span><b>'+esc(r.name||"(sans nom)")+'</b><br><span class="meta">'+(r.method?esc(pmName(r.method))+" "+esc(frTel(r.phone)):"⚠ numéro non enregistré")+'</span></span><span style="text-align:right"><b>'+fm(r.avail)+'</b><br>'+(r.method?'<button class="btn sm" data-act="pmbal" data-id="'+r.driver_id+'" data-n="'+esc(r.name||"")+'" data-a="'+r.avail+'" style="margin:4px 0 0">Payé</button>':"")+"</span></div>"}).join(""):'<div class="meta" style="margin-top:6px">Aucun solde à verser.</div>')+"</div>";
+  h+='<div class="card"><b>À verser lundi '+esc(mondayTxt(O.monday).replace(/^lundi /,""))+' ('+fm(tot)+')</b><div class="meta">Soldes disponibles, hors demandes déjà faites. '+(ro?"Lecture seule : seul le patron marque les paiements.":"Envoyez l’argent par Wave ou Orange, puis touchez « Payé ».")+'</div>'+(Bl.length?Bl.map(function(r){return '<div class="phr"><span><b>'+esc(r.name||"(sans nom)")+'</b><br><span class="meta">'+(r.method?esc(pmName(r.method))+" "+esc(frTel(r.phone)):"⚠ numéro non enregistré")+'</span></span><span style="text-align:right"><b>'+fm(r.avail)+'</b><br>'+(r.method&&!ro?'<button class="btn sm" data-act="pmbal" data-id="'+r.driver_id+'" data-n="'+esc(r.name||"")+'" data-a="'+r.avail+'" style="margin:4px 0 0">Payé</button>':"")+"</span></div>"}).join(""):'<div class="meta" style="margin-top:6px">Aucun solde à verser.</div>')+"</div>";
   return h;
 }
 async function payDrvHtml(id,isOwn){
@@ -1462,7 +1465,7 @@ function payChgHtml(did,D){
 async function profView(){
   var R=ok(await db.from("my_rides").select("*").order("created_at",{ascending:false}).limit(30)),HM=await parcelMap(R.map(function(r){return r.id}));function hlab(r){var p=HM[r.id];return p&&p.parcel_desc?(isFaim(p)?"🍔 P’tite faim · ":"📦 Colicoli · "):""}
   var valid=drv&&drv.status==="ok",stx={demande:"en attente",acceptee:"acceptée",arrivee:"conducteur arrivé",en_cours:"en cours",terminee:"terminée",annulee:"annulée",attente_resto:"en attente du restaurant"};
-  var role=prof&&prof.role==="patron"?"Patron":prof&&prof.role==="employe"?"Employé":"";
+  var role=prof&&prof.role==="patron"?"Patron":prof&&prof.role==="adjoint"?"Adjointe":prof&&prof.role==="employe"?"Employé":"";
   var h='<div class="card"><h3 style="margin-top:0">👤 '+esc(prof&&prof.name?prof.name:"Mon profil")+(role?' <span class="tag">'+role+"</span>":"")+'</h3><div class="meta">'+esc(prof&&prof.phone?prof.phone:"")+"</div></div>"+installCard();
   if(valid&&mode==="chauffeur"&&drv.kind==="tiak")h+=await payCardHtml();
   var rg="";
@@ -1476,6 +1479,7 @@ async function profView(){
   if(isStaff()){
     h+="<h3>Gestion</h3>";
     h+='<button class="opt" data-tab="admin"><b>🛠 Administration</b><div class="meta">Valider les chauffeurs, suspendre des trajets, retrouver un client.</div></button>';
+    if(isDeputy())h+='<button class="opt" data-tab="owner"><b>⭐ Espace adjointe</b><div class="meta">Tableau, courses, chauffeurs, clients, paiements (lecture) et historique.</div></button>';
     if(prof&&prof.role==="patron")h+='<button class="opt" data-tab="owner"><b>👑 Espace patron</b><div class="meta">Chiffres, commission, prix, villes, lieux et journal.</div></button>';
   }
   h+=settingsHtml();
@@ -1592,7 +1596,7 @@ async function adminView(){
   var fu=fuHtml();
   var PR=[];try{PR=ok(await db.from("profiles").select("id,name,phone,role,created_at,want").order("created_at",{ascending:false}).limit(80))||[]}catch(e){try{PR=ok(await db.from("profiles").select("id,name,phone,role,created_at").order("created_at",{ascending:false}).limit(80))||[]}catch(e2){}}
   var dids={};D.forEach(function(d){dids[d.id]=1});
-  var NI=PR.filter(function(u){return !dids[u.id]&&u.role!=="patron"&&u.role!=="employe"});
+  var NI=PR.filter(function(u){return !dids[u.id]&&u.role!=="patron"&&u.role!=="adjoint"&&u.role!=="employe"});
   var WL={tiak:"🏍️ Chauffeur Tiak-Tiak",voiture:"🚕 Chauffeur voiture",covoiturage:"🚗 Chauffeur covoiturage",passager:"🧍 Passager (aucun document)"};
   var NC=NI.filter(function(u){return u.want&&u.want!=="passager"}),NP=NI.filter(function(u){return u.want==="passager"}),NU=NI.filter(function(u){return !u.want});
   function ucard(u){return '<div class="card"><b>'+esc(u.name||"(sans nom)")+'</b> <span class="tag">'+esc(WL[u.want]||"Choix non précisé")+'</span><div class="meta">'+telLink(u.phone)+" · inscrit le "+dt(u.created_at)+"</div></div>"}
@@ -1603,12 +1607,12 @@ function sumP(a){
   return a.reduce(function(o,x){o.n+=x.tn+x.cn+(x.vn||0);o.tn+=x.tn;o.cn+=x.cn;o.vn+=(x.vn||0);o.ta+=Number(x.ta);o.ca+=Number(x.ca);o.va+=Number(x.va||0);o.vol+=Number(x.ta)+Number(x.ca)+Number(x.va||0);o.dep+=Number(x.cd);return o},{n:0,tn:0,cn:0,vn:0,ta:0,ca:0,va:0,vol:0,dep:0});
 }
 function periodCard(title,o,com){
-  return '<div class="card"><b>'+title+'</b><div class="row" style="margin-top:8px"><div><div class="price">'+o.n+'</div><div class="meta">courses</div></div><div><div class="price">'+fm(o.vol)+'</div><div class="meta">volume</div></div></div><div class="row" style="margin-top:8px"><div><div class="price">'+fm(Math.round(o.vol*com/100))+'</div><div class="meta">votre commission</div></div><div><div class="price">'+fm(o.dep)+'</div><div class="meta">acomptes encaissés</div></div></div><div class="meta" style="margin-top:6px">🏍️ '+o.tn+' · '+fm(o.ta)+' &nbsp;|&nbsp; 🚕 '+o.vn+' · '+fm(o.va)+' &nbsp;|&nbsp; 🚗 '+o.cn+' · '+fm(o.ca)+'</div></div>';
+  return '<div class="card"><b>'+title+'</b><div class="row" style="margin-top:8px"><div><div class="price">'+o.n+'</div><div class="meta">courses</div></div><div><div class="price">'+fm(o.vol)+'</div><div class="meta">volume</div></div></div><div class="row" style="margin-top:8px">'+(isDeputy()?'':'<div><div class="price">'+fm(Math.round(o.vol*com/100))+'</div><div class="meta">votre commission</div></div>')+'<div><div class="price">'+fm(o.dep)+'</div><div class="meta">acomptes encaissés</div></div></div><div class="meta" style="margin-top:6px">🏍️ '+o.tn+' · '+fm(o.ta)+' &nbsp;|&nbsp; 🚕 '+o.vn+' · '+fm(o.va)+' &nbsp;|&nbsp; 🚗 '+o.cn+' · '+fm(o.ca)+'</div></div>';
 }
 function statsHtml(ST){
   var com=Number(ST.commission)||0,days=ST.days||[],months=ST.months||[];
   var h='<h3>Chiffres</h3>'+periodCard("Aujourd’hui",sumP(days.slice(0,1)),com)+periodCard("Ce mois-ci",sumP(months.slice(-1)),com)+periodCard("Semestre (6 derniers mois)",sumP(months),com);
-  h+='<div class="meta">Volume : montant des courses Tiak-Tiak (🏍️) et voiture (🚕) terminées, et des réservations de covoiturage (🚗) confirmées. Les courses Tiak-Tiak et voiture sont payées en espèces aux conducteurs : votre commission est à récupérer auprès d’eux.</div>';
+  h+='<div class="meta">Volume : montant des courses Tiak-Tiak (🏍️) et voiture (🚕) terminées, et des réservations de covoiturage (🚗) confirmées. '+(isDeputy()?"":"Les courses Tiak-Tiak et voiture sont payées en espèces aux conducteurs : votre commission est à récupérer auprès d’eux.")+'</div>';
   h+='<h3>Par jour (14 derniers jours)</h3><div class="card">'+days.slice(0,14).map(function(x){return '<div class="row" style="padding:5px 0;border-bottom:1px solid var(--bd)"><div>'+new Date(x.d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+'</div><div style="text-align:right">'+(x.tn+x.cn+(x.vn||0))+' · <b>'+fm(Number(x.ta)+Number(x.ca)+Number(x.va||0))+'</b></div></div>'}).join("")+'</div>';
   h+='<h3>Par mois (6 derniers mois)</h3><div class="card">'+months.slice().reverse().map(function(x){return '<div class="row" style="padding:5px 0;border-bottom:1px solid var(--bd)"><div>'+new Date(x.m+"T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+'</div><div style="text-align:right">'+(x.tn+x.cn+(x.vn||0))+' · <b>'+fm(Number(x.ta)+Number(x.ca)+Number(x.va||0))+'</b></div></div>'}).join("")+'</div>';
   return h;
@@ -1909,7 +1913,7 @@ async function dashHtml(ST,S){
   function kp(ic,v,l,tr){return '<div class="dk"><div>'+ic+'</div><b>'+v+'</b><small>'+l+'</small>'+(tr||"")+'</div>'}
   var nm=((prof&&prof.name)||"").split(" ")[0];
   var h='<div class="dban"><button class="dback" data-tab="home">← Accueil</button><h2>Bonjour'+(nm?" "+esc(nm):"")+' 👋</h2><p>Voici un aperçu de votre activité aujourd’hui.</p></div>';
-  h+='<div class="dg">'+kp("🚗",n0,"Courses aujourd’hui",trend(n0,n1))+kp("💰",fm(c0),"Commission du jour",trend(c0,c1))+kp("🧑‍✈️",act,"Chauffeurs actifs")+kp("👥",cli,"Clients inscrits")+'</div>';
+  h+='<div class="dg">'+kp("🚗",n0,"Courses aujourd’hui",trend(n0,n1))+(isDeputy()?kp("💰",fm(Math.round((Number(t0&&t0.ta||0)+Number(t0&&t0.ca||0)+Number(t0&&t0.va||0)))),"Volume du jour",""):kp("💰",fm(c0),"Commission du jour",trend(c0,c1)))+kp("🧑‍✈️",act,"Chauffeurs actifs")+kp("👥",cli,"Clients inscrits")+'</div>';
   function row(ic,t){return '<button class="dr" data-tab="admin"><span class="de">'+ic+'</span><span class="dt">'+t+'</span><span class="dtag">À traiter</span></button>'}
   var al="";
   if(att)al+=row("🧑‍✈️",att+(att>1?" chauffeurs à valider":" chauffeur à valider"));
@@ -1924,7 +1928,7 @@ async function dashHtml(ST,S){
   return h;
 }
 var OC={f:"all"};
-function ownav(a){return '<div class="onav"><button class="'+(a==="owner"?"on":"")+'" data-tab="owner">📊 Tableau</button><button class="'+(a==="ocourses"?"on":"")+'" data-tab="ocourses">🚗 Courses</button><button class="'+(a==="ofin"?"on":"")+'" data-tab="ofin">💼 Finances</button><button class="'+(a==="ochf"?"on":"")+'" data-tab="ochf">🧑‍✈️ Chauffeurs</button><button class="'+(a==="ocl"?"on":"")+'" data-tab="ocl">👥 Clients</button><button class="'+(a==="oprix"?"on":"")+'" data-tab="oprix">💲 Prix</button><button class="'+(a==="orap"?"on":"")+'" data-tab="orap">📈 Rapports</button><button class="'+(a==="oadm"?"on":"")+'" data-tab="oadm">🛡️ Admin</button></div>'}
+function ownav(a){if(isDeputy())return '<div class="onav"><button class="'+(a==="owner"?"on":"")+'" data-tab="owner">📊 Tableau</button><button class="'+(a==="ocourses"?"on":"")+'" data-tab="ocourses">🚗 Courses</button><button class="'+(a==="ochf"?"on":"")+'" data-tab="ochf">🧑‍✈️ Chauffeurs</button><button class="'+(a==="ocl"?"on":"")+'" data-tab="ocl">👥 Clients</button><button class="'+(a==="orap"?"on":"")+'" data-tab="orap">📈 Rapports</button><button class="'+(a==="opay"?"on":"")+'" data-tab="opay">💳 Paiements</button><button class="'+(a==="oadm"?"on":"")+'" data-tab="oadm">🛡️ Admin</button></div>';return '<div class="onav"><button class="'+(a==="owner"?"on":"")+'" data-tab="owner">📊 Tableau</button><button class="'+(a==="ocourses"?"on":"")+'" data-tab="ocourses">🚗 Courses</button><button class="'+(a==="ofin"?"on":"")+'" data-tab="ofin">💼 Finances</button><button class="'+(a==="ochf"?"on":"")+'" data-tab="ochf">🧑‍✈️ Chauffeurs</button><button class="'+(a==="ocl"?"on":"")+'" data-tab="ocl">👥 Clients</button><button class="'+(a==="oprix"?"on":"")+'" data-tab="oprix">💲 Prix</button><button class="'+(a==="orap"?"on":"")+'" data-tab="orap">📈 Rapports</button><button class="'+(a==="oadm"?"on":"")+'" data-tab="oadm">🛡️ Admin</button></div>'}
 var OD={f:"all",q:"",sel:null};
 async function driversView(){
   var D=ok(await db.from("drivers").select("id,car,status,kind,vehicle,category,docs,plate,color,photo_url").order("created_at",{ascending:false}));await attachProf(D,"id");
@@ -1968,7 +1972,7 @@ async function reportsView(){
   var c={};B.forEach(function(b){var t=(b.trips||{}).to_city;if(t)c[t]=(c[t]||0)+1});
   var top=Object.keys(c).map(function(k){return [k,c[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5),tot=B.length||1,mx=top.length?top[0][1]:1;
   function k(bg,ic,v,l){return '<div class="fk" style="background:'+bg+'"><div>'+ic+'</div><b>'+v+'</b><small>'+l+'</small></div>'}
-  var h=ownav("orap")+'<h3>Statistiques clés (30 jours)</h3><div class="fg">'+k("#eef7ee","🚗",o.n,"Courses")+k("#eef3fc","💰",fm(Math.round(o.vol*com/100)),"Commission")+k("#f3effa","🧑‍✈️",act,"Chauffeurs actifs")+k("#fdf3e8","👥",cli,"Clients inscrits")+'</div>';
+  var h=ownav("orap")+'<h3>Statistiques clés (30 jours)</h3><div class="fg">'+k("#eef7ee","🚗",o.n,"Courses")+(isDeputy()?k("#eef3fc","💰",fm(o.vol),"Volume"):k("#eef3fc","💰",fm(Math.round(o.vol*com/100)),"Commission"))+k("#f3effa","🧑‍✈️",act,"Chauffeurs actifs")+k("#fdf3e8","👥",cli,"Clients inscrits")+'</div>';
   var tv=o.tn+o.vn+o.cn||1;
   function bar(l,v,col){return '<div class="rb"><span>'+l+'</span><div><i style="width:'+Math.round(v*100/tv)+'%;background:'+col+'"></i></div><b>'+Math.round(v*100/tv)+' %</b></div>'}
   h+='<h3>Répartition des courses</h3><div class="card">'+bar("🏍️ Moto",o.tn,"#1f7a3f")+bar("🚕 Voiture",o.vn,"#2850b8")+bar("🚗 Covoiturage",o.cn,"#e0aa38")+'</div>';
@@ -2028,7 +2032,16 @@ async function adminMenuHtml(L,EQ,eqh,rsh,rch){
     var P=[];try{P=ok(await db.from("profiles").select("id,name,phone,role,created_at").eq("active",false).order("created_at",{ascending:false}).limit(100))||[]}catch(e){}
     return back()+'<h3>Comptes suspendus ('+P.length+')</h3>'+(P.length?P.map(function(c){return '<div class="dc" data-act="oasel" data-id="'+esc(c.phone||"")+'"><span class="dav" style="background:#b3261e">'+esc((c.name||"?").charAt(0).toUpperCase())+'</span><div class="dm"><b>'+esc(c.name||"(sans nom)")+'</b><div class="meta">'+esc(c.phone||"")+" · "+esc(c.role||"")+'</div></div><span class="dar">›</span></div>'}).join(""):'<div class="empty">Aucun compte suspendu.</div>')}
   if(OA.sub==="par")return back()+rsh+rch;
-  return '<div class="dal">'+row("👥","Équipe","Agents, activité du jour, nommer ou retirer","eq",EQ.length?EQ.length+"":"")+row("🕑","Historique des actions","Voir qui a fait quoi","jr","")+row("⛔","Comptes suspendus","Voir et réactiver les comptes bloqués","sus","")+row("🍽️","Partenaires","Restaurants et recruteurs","par","")+'</div><div class="meta" style="margin-top:10px">Pour la double authentification, activez-la dans GitHub, Supabase et votre e-mail.</div>';
+  if(isDeputy()&&(OA.sub==="eq"||OA.sub==="par"))OA.sub="";
+  return '<div class="dal">'+(isDeputy()?"":row("👥","Équipe","Agents, activité du jour, nommer ou retirer","eq",EQ.length?EQ.length+"":""))+row("🕑","Historique des actions","Voir qui a fait quoi","jr","")+row("⛔","Comptes suspendus","Voir et réactiver les comptes bloqués","sus","")+(isDeputy()?"":row("🍽️","Partenaires","Restaurants et recruteurs","par",""))+'</div><div class="meta" style="margin-top:10px">Pour la double authentification, activez-la dans GitHub, Supabase et votre e-mail.</div>';
+}
+async function deputyView(kind){
+  var ST=ok(await db.rpc("owner_stats"))||{};
+  if(kind==="opay"){return ownav("opay")+await payoutsHtml(true)}
+  if(kind==="oadm"){var L=ok(await db.from("audit_log").select("*").order("at",{ascending:false}).limit(150))||[];return ownav("oadm")+await adminMenuHtml(L,[],"","","")}
+  var S={};try{S=ok(await db.from("settings").select("commission").eq("id",1).single())||{}}catch(e){}
+  var dh="";try{dh=await dashHtml(ST,S)}catch(e){}
+  return ownav("owner")+dh+statsHtml(ST)
 }
 async function ownerView(kind){kind=kind||"owner";
   var S=ok(await db.from("settings").select("*").eq("id",1).single());
@@ -2037,8 +2050,10 @@ async function ownerView(kind){kind=kind||"owner";
   var FET={on:false},FDS=[];try{FET=ok(await db.rpc("fete_now"))||{on:false};FDS=ok(await db.from("fete_days").select("*").gte("day",new Date().toISOString().slice(0,10)).order("day"))||[]}catch(e){}
   var PLs=[],plerr=false;try{PLs=ok(await db.from("places").select("*").order("created_at",{ascending:false}).limit(100))||[]}catch(e){plerr=true}
   var EQ=[];try{EQ=ok(await db.from("profiles").select("id,name,phone").eq("role","employe"))||[]}catch(e){}
+  var DEPU=[];try{DEPU=ok(await db.from("profiles").select("id,name,phone").eq("role","adjoint"))||[]}catch(e){}
   var EC=[];try{var cq=db.from("profiles").select("id,name,phone,created_at").eq("role","client").order("created_at",{ascending:false}).limit(10);if(EQF)cq=db.from("profiles").select("id,name,phone,created_at").eq("role","client").or("name.ilike.%"+EQF+"%,phone.ilike.%"+EQF+"%").order("created_at",{ascending:false}).limit(15);EC=ok(await cq)||[]}catch(e){}
-  var eqh='<h3>Équipe</h3><div class="card"><div class="meta">Les employés valident les chauffeurs et aident les clients. Ils n’ont accès ni à vos réglages, ni à vos chiffres, ni au mot secret des clients. Chacune de leurs actions est écrite dans le journal.</div><b style="display:block;margin-top:12px">Vos agents</b>'+(EQ.length?EQ.map(function(u){return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between;align-items:center"><span><b>'+esc(u.name||"(sans nom)")+'</b><br><span class="meta">'+esc(u.phone||"")+'</span></span><button class="btn sec" data-act="staffdel" data-id="'+esc(u.phone||"")+'" style="width:auto">Retirer</button></div>'+resetBox(u)+'</div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucun agent pour le moment.</div>')+'<b style="display:block;margin-top:16px">Nommer un agent</b><div class="meta">La personne doit d’abord s’inscrire dans l’appli. Cherchez-la, puis touchez « Nommer employé ».</div><div class="row" style="gap:8px;margin-top:6px"><input id="eqq" placeholder="Nom ou numéro" value="'+esc(EQF||"")+'" style="flex:1"><button class="btn sec" data-act="eqfind" style="width:auto">Chercher</button></div><div class="meta" style="margin-top:8px">'+(EQF?"Résultats":"Derniers inscrits")+'</div>'+(EC.length?EC.map(function(u){return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><span><b>'+esc(u.name||"(sans nom)")+'</b><br><span class="meta">'+esc(u.phone||"")+'</span></span><button class="btn" data-act="staffadd" data-id="'+esc(u.phone||"")+'" style="width:auto">Nommer employé</button></div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucun inscrit trouvé.</div>')+'</div>';
+  var dph='<h3>Adjointe</h3><div class="card"><div class="meta">Elle voit presque tout comme vous, sauf votre commission, les Finances, les prix et réglages, l’équipe et les mots secrets. Elle peut voir les paiements aux chauffeurs sans les marquer payés.</div>'+(DEPU.length?DEPU.map(function(u){return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><span><b>'+esc(u.name||"(sans nom)")+'</b><br><span class="meta">'+esc(u.phone||"")+'</span></span><button class="btn sec" data-act="depdel" data-id="'+esc(u.phone||"")+'" style="width:auto">Retirer</button></div>'}).join(""):'<div class="row" style="gap:8px;margin-top:10px"><input id="dpn" placeholder="Son numéro de téléphone" inputmode="tel" style="flex:1"><button class="btn" data-act="depadd" style="width:auto">Nommer adjointe</button></div><div class="meta" style="margin-top:6px">Elle doit d’abord créer son compte dans l’appli, avec un mot de passe solide.</div>')+'</div>';
+  var eqh=dph+'<h3>Équipe</h3><div class="card"><div class="meta">Les employés valident les chauffeurs et aident les clients. Ils n’ont accès ni à vos réglages, ni à vos chiffres, ni au mot secret des clients. Chacune de leurs actions est écrite dans le journal.</div><b style="display:block;margin-top:12px">Vos agents</b>'+(EQ.length?EQ.map(function(u){return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between;align-items:center"><span><b>'+esc(u.name||"(sans nom)")+'</b><br><span class="meta">'+esc(u.phone||"")+'</span></span><button class="btn sec" data-act="staffdel" data-id="'+esc(u.phone||"")+'" style="width:auto">Retirer</button></div>'+resetBox(u)+'</div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucun agent pour le moment.</div>')+'<b style="display:block;margin-top:16px">Nommer un agent</b><div class="meta">La personne doit d’abord s’inscrire dans l’appli. Cherchez-la, puis touchez « Nommer employé ».</div><div class="row" style="gap:8px;margin-top:6px"><input id="eqq" placeholder="Nom ou numéro" value="'+esc(EQF||"")+'" style="flex:1"><button class="btn sec" data-act="eqfind" style="width:auto">Chercher</button></div><div class="meta" style="margin-top:8px">'+(EQF?"Résultats":"Derniers inscrits")+'</div>'+(EC.length?EC.map(function(u){return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><span><b>'+esc(u.name||"(sans nom)")+'</b><br><span class="meta">'+esc(u.phone||"")+'</span></span><button class="btn" data-act="staffadd" data-id="'+esc(u.phone||"")+'" style="width:auto">Nommer employé</button></div>'}).join(""):'<div class="meta" style="margin-top:6px">Aucun inscrit trouvé.</div>')+'</div>';
   var rsh="",rch="",dh="";
   if(kind==="oadm"&&OA.sub==="par"){rsh=await restoOwnerHtml();rch=await recruOwnerHtml(S)}
   if(kind==="owner"){try{dh=await dashHtml(ST,S)}catch(e){}}
@@ -2353,6 +2368,10 @@ async function act(a,id,el){
     RL[id]=location.origin+location.pathname+"?r="+tk;say("Lien créé : valable 1 heure.",1);return}
   if(a==="cplink"){var lk=RL[id];if(!lk)return;try{await navigator.clipboard.writeText(lk);say("Lien copié.",1)}catch(e){say("Copie impossible : utilisez le bouton WhatsApp.")}return}
   if(a==="eqfind"){var qq=v("eqq").replace(/[%,()]/g,"").trim();EQF=qq||null;EQL=null;return}
+  if(a==="depadd"||a==="depdel"){var dp1=id||v("dpn");if(!dp1)return say("Entrez le numéro de l’adjointe.");if(a==="depdel"&&!confirm("Retirer l’accès adjointe ?"))return;
+    var dr=ok(await db.rpc("set_deputy",{p_phone:dp1,p_on:a==="depadd"}));
+    var dm={ok:a==="depadd"?"Adjointe nommée.":"Accès adjointe retiré.",absent:"Aucun compte avec ce numéro : elle doit d’abord s’inscrire.",refuse:"Impossible pour ce compte.",patron:"Ce compte est celui d’un patron.",deja:"Il y a déjà une adjointe : retirez-la d’abord."};
+    say(dm[dr]||"Impossible pour le moment.",dr==="ok");return}
   if(a==="staffadd"||a==="staffdel"){var sp=id||v("stf");if(!sp)return say("Entrez le numéro de l’agent.");if(a==="staffdel"&&!confirm("Retirer l’accès de cet agent ?"))return;
     var sr=ok(await db.rpc("set_staff",{p_phone:sp,p_on:a==="staffadd"}));
     var sm={ok:a==="staffadd"?"Employé ajouté.":"Accès retiré.",absent:"Aucun compte avec ce numéro : la personne doit d’abord s’inscrire.",refuse:"Action réservée au patron.",patron:"Ce compte est celui d’un patron."};
